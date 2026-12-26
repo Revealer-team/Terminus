@@ -123,6 +123,10 @@ The `iPhone19,2` / `24A446` profile is runtime-validated on iPhone 18 Pro. Its
 `arm64e.x1` kernel layout, H18 carrier planes, scratch window, standard kernel
 I/O proof and acknowledged bulk session were all verified on the exact build.
 
+An `iPad14,8` (iPad Air 11-inch, M2) profile for iPadOS 27.0.1 (`24A446`) is
+included from the exact `kernelcache.release.j507` fileset and its `h14g`
+(`hwx` subtype 5) target record. It has not yet been validated on hardware.
+
 ## Credits
 
 - [0xjohnny](https://x.com/0xjohnny) for developing the ANE kernel exploit.

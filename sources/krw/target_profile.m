@@ -70,6 +70,79 @@ static const KRWTargetProfile kProfiles[] = {
         .zeroMapCount = 1,
     },
     {
+        // iPad Air 11-inch (M2, iPad14,8) on 27.0.1.  Every kernel address
+        // below comes from the exact 24A446 kernelcache.  Its
+        // AppleH11ANEInterface is instruction-identical to the validated
+        // iPhone12,8/24A446 driver, so the H12 native read and zero geometry
+        // applies; the ANE architecture is h14g (subtype 5).  On-device
+        // validation is still pending.
+        .identifier = "ipad14,8-24A446",
+        .machine = "iPad14,8",
+        .build = "24A446",
+        .capabilities = KRWCapabilityBootKCRead |
+            KRWCapabilityBootKCWrite |
+            KRWCapabilityUnalignedBufferIO |
+            KRWCapabilityExactRelayRestore |
+            KRWCapabilityTransientZeroWrite |
+            KRWCapabilityArbitraryMappedRead |
+            KRWCapabilityArbitraryMappedWrite |
+            KRWCapabilityCrossQwordIO |
+            KRWCapabilityCrossPageIO |
+            KRWCapabilityNeighborPreserving |
+            KRWCapabilityPersistentLifecycle,
+        .staticKernelBase = 0xfffffe000700c000ULL,
+        .imageSize = 0x497c000ULL,
+        .traceRingBase = 0xfffffe000b941dc8ULL,
+        .traceRingCounter = 0xfffffe000b959dc8ULL,
+        // Final page-aligned 0x3000 bytes of the zero-filled anonymous
+        // prelink tail immediately before __LINKINFO (0xfffffe000b988000).
+        .scratchBase = 0xfffffe000b985000ULL,
+        .scratchSize = 0x3000ULL,
+        .textExecBase = 0xfffffe000abc4000ULL,
+        .textExecProbeSize = 0x100000ULL,
+        // host_statistics64 cache table at 0xfffffe000b7500c8, stride 0x28.
+        // Entry 1 (HOST_VM_INFO64) points at 0xfffffe000b7dd650.  Chained
+        // fixups resolve against the kernel collection base
+        // 0xfffffe0007004000 (VM_KERNEL_LINK_ADDRESS), not __TEXT.
+        .hostVMInfo64ControlBase = 0xfffffe000b7500f0ULL,
+        .hostVMInfo64DataBase = 0xfffffe000b7dd650ULL,
+        .hostVMInfo64Size = 0x1a0,
+        // Flavor 3 selects table index 7; flavor 5 selects index 2.
+        .bulkReadControlBase = 0xfffffe000b7501e0ULL,
+        .bulkReadDataBase = 0xfffffe000b7dd8ecULL,
+        .bulkReadFlavor = 3,
+        .bulkReadCount = 4,
+        .bulkReadAckControlBase = 0xfffffe000b750118ULL,
+        .bulkReadAckDataBase = 0xfffffe000b7dd7f0ULL,
+        .bulkReadAckFlavor = 5,
+        .bulkReadAckCount = 12,
+        // The identical H11 driver uses the legacy pair with planes 235/236.
+        .readPostObjectLinkOffset = 0,
+        .readSinkLowPlane = 235,
+        .readSinkHighPlane = 236,
+        .hwxCPUSubtype = 5,
+        .readTemplate = "read_h12_template",
+        .readTemplateSize = 65536,
+        .readTemplateSHA256 =
+            "d877368e572f5f2fb95f4a4597ad199b2cae84e4f7d574418e3272fc045bd20b",
+        .writeTemplate = "write_max_template",
+        .writeTemplateSize = 81920,
+        .writeTemplateSHA256 =
+            "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
+        .writeLowPlane = 91,
+        .writeHighPlane = 92,
+        .exactBindVectorOffset = 0x160,
+        .exactWriteTemplate = "write_exact6_template",
+        .exactWriteTemplateSize = 81920,
+        .exactWriteTemplateSHA256 =
+            "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
+        .zeroTemplate = "zero_h12_template",
+        .zeroTemplateSize = 65536,
+        .zeroTemplateSHA256 =
+            "f2bd0dbb4838a10763c8ba381cbedc551528b7c7dc40f285e0e1fd6e2fad16dc",
+        .zeroMapCount = 1,
+    },
+    {
         .identifier = "iphone12,1-24B156",
         .machine = "iPhone12,1",
         .build = "24B156",
