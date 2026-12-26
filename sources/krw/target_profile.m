@@ -6,69 +6,35 @@
 // the app never guesses kernel addresses on an unknown target.
 static const KRWTargetProfile kProfiles[] = {
     {
-        .identifier = "ipad16,1-24B156",
-        .machine = "iPad16,1",
-        .build = "24B156",
-        .capabilities = KRWCapabilityBootKCRead |
-            KRWCapabilityBootKCWrite |
-            KRWCapabilityUnalignedBufferIO |
-            KRWCapabilityExactRelayRestore |
-            KRWCapabilityArbitraryMappedRead |
-            KRWCapabilityArbitraryMappedWrite |
-            KRWCapabilityCrossQwordIO |
-            KRWCapabilityCrossPageIO |
-            KRWCapabilityNeighborPreserving |
-            KRWCapabilityNoTargetZero |
+        .identifier = "iphone18,2-24A446",
+        .machine = "iPhone18,2",
+        .build = "24A446",
+        .capabilities = KRWCapabilityBootKCRead | KRWCapabilityBootKCWrite |
+            KRWCapabilityUnalignedBufferIO | KRWCapabilityExactRelayRestore |
+            KRWCapabilityArbitraryMappedRead | KRWCapabilityArbitraryMappedWrite |
+            KRWCapabilityCrossQwordIO | KRWCapabilityCrossPageIO |
+            KRWCapabilityNeighborPreserving | KRWCapabilityNoTargetZero |
             KRWCapabilityPersistentLifecycle,
-        .staticKernelBase = 0xfffffff00700c000ULL,
-        .imageSize = 0x45a8000ULL,
-        .traceRingBase = 0xfffffff00b56e790ULL,
-        .traceRingCounter = 0xfffffff00b586790ULL,
-        .scratchBase = 0xfffffff00b583790ULL,
+        .staticKernelBase = 0xfffffe000700c000ULL,
+        .imageSize = 0x49b8000ULL,
+        .traceRingBase = 0xfffffe000b980ee0ULL,
+        .traceRingCounter = 0xfffffe000b998ee0ULL,
+        .scratchBase = 0xfffffe000b995ee0ULL,
         .scratchSize = 0x3000ULL,
-        .textExecBase = 0xfffffff00a840000ULL,
+        .textExecBase = 0xfffffe000ab44000ULL,
         .textExecProbeSize = 0x100000ULL,
-        .hostVMInfo64ControlBase = 0xfffffff00b39c0f0ULL,
-        .hostVMInfo64DataBase = 0xfffffff00b42a650ULL,
+        .hostVMInfo64ControlBase = 0xfffffe000b714128ULL,
+        .hostVMInfo64DataBase = 0xfffffe000b815030ULL,
         .hostVMInfo64Size = 0x1a0,
-        // host_statistics64 flavor 3/count 4 selects slot 7. Flavor 5/count
-        // 12 selects slot 2 and observes slot 7's backing-pointer field.
-        .bulkReadControlBase = 0xfffffff00b39c1e0ULL,
-        .bulkReadDataBase = 0xfffffff00b42a8ecULL,
+        .bulkReadControlBase = 0xfffffe000b714218ULL,
+        .bulkReadDataBase = 0xfffffe000b8152ccULL,
         .bulkReadFlavor = 3,
         .bulkReadCount = 4,
-        .bulkReadAckControlBase = 0xfffffff00b39c118ULL,
-        .bulkReadAckDataBase = 0xfffffff00b42a7f0ULL,
+        .bulkReadAckControlBase = 0xfffffe000b714150ULL,
+        .bulkReadAckDataBase = 0xfffffe000b8151d0ULL,
         .bulkReadAckFlavor = 5,
         .bulkReadAckCount = 12,
-        .readPostObjectLinkOffset = 0,
-        .readSinkLowPlane = 235,
-        .readSinkHighPlane = 236,
-        .hwxCPUSubtype = 7,
-        .readTemplate = "read_template",
-        .readTemplateSize = 65536,
-        .readTemplateSHA256 =
-            "40105d616b233d7cc629b5ab58f213d419ae00c2840d3d5771ce337b08cb1e24",
-        .writeTemplate = "write_max_template",
-        .writeTemplateSize = 81920,
-        .writeTemplateSHA256 =
-            "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
-        .writeLowPlane = 91,
-        .writeHighPlane = 92,
-        // H16 populateBindIO reads this range before processing the live bind.
-        // IDA resolves its strict index check at 0xfffffff008cbeca8; publish
-        // the bounded type-10 sentinel instead of relying on stale scratch.
-        .exactBindVectorOffset = 0x160,
-        .exactWriteTemplate = "write_exact6_template",
-        .exactWriteTemplateSize = 81920,
-        .exactWriteTemplateSHA256 =
-            "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
-        .zeroTemplate = "zero_template",
-        .zeroTemplateSize = 65536,
-        .zeroTemplateSHA256 =
-            "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
-        .zeroMapCount = 1,
-    },
+        .readPost,
     {
         .identifier = "iphone12,1-24B156",
         .machine = "iPhone12,1",
