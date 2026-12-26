@@ -33,11 +33,27 @@ def main() -> None:
         "24A446",
         "iPhone19,4",
         "24A94425",
+        "iPad14,8",
     ):
         assert value in targets
     assert "RCDemoTargetUnsupported" in runner
-    assert "krw_duo_remote_call" in runner
+    assert "RCDemoTargetX1Pad24A446" in runner
+    assert "krw_duo_remote_call_overlay" in runner
     assert "bulk_session.open" in lease
+
+    view = read(APP / "content_view.swift")
+    for simulation in (
+        "RCDemo" + "LocalOverlay" + "Target",
+        "local" + "Overlay",
+        "animate" + "X",
+    ):
+        assert simulation not in view
+    local_target = "RCDemo" + "LocalOverlay" + "Target"
+    assert local_target not in read(APP / "demo_target.h")
+    assert local_target not in read(APP / "demo_target.m")
+    assert "RemoteCallRun(showOverlay" in view
+    assert 'overlayVisible' in view
+    assert "toggleOverlay" in view
 
     duo = read(APP / "remotecall" / "duo_milestone.m")
     offsets = read(APP / "remotecall" / "offsets_24a94425.h")
@@ -46,12 +62,22 @@ def main() -> None:
         "RCThreadInMachException",
         "no-ptrauth",
         "replaceable_same_boot=1",
-        "krw_duo_remote_call",
+        "krw_duo_remote_call_overlay",
         "restore=outer-run-loop",
         "24A446 final nested run loop is disabled",
+        "KRWDuoRemoteCallTargetIPad14_8_24A446",
+        "RCDuoOverlayWindowTag",
+        "overlay=HIDDEN",
+        "overlay=SHOWN",
     ):
         assert invariant in duo
-    for value in ("0xfffffe000b7c8840", "0xfffffe000b87f948"):
+    for value in (
+        "0xfffffe000b7c8840",
+        "0xfffffe000b87f948",
+        "0xfffffe000b7d8540",
+        "0xfffffe000b8171f8",
+        "0xfffffe0007e80e18",
+    ):
         assert value in offsets
 
     print("PASS")

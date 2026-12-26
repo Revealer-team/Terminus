@@ -174,10 +174,6 @@ static NSString *SystemValue(const char *name)
         NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
         NSString *machine = [[SystemValue("hw.machine") lowercaseString] copy];
         NSString *build = [SystemValue("kern.osversion") copy];
-        if ([machine isEqualToString:@"ipad14,8"] &&
-            [build isEqualToString:@"24A446"]) {
-            setenv("KRW_SAFE_KASLR_FIRST", "1", 1);
-        }
         BOOL kaslrOnly = [arguments containsObject:@"--kaslr-only"];
         BOOL standardProofDuringInit =
             [arguments containsObject:@"--krw-proof"];
@@ -210,15 +206,6 @@ static NSString *SystemValue(const char *name)
             [self appendStage:@"FAIL"];
             [self append:krw_last_error() ?: @"Initialization failed."];
             [self finish:status];
-            return;
-        }
-
-        if ([machine isEqualToString:@"ipad14,8"] &&
-            [build isEqualToString:@"24A446"]) {
-            [self appendStage:@"SAFE MODE"];
-            [self append:@"KASLR and target profile checks passed."];
-            [self append:@"Kernel I/O is disabled for this unvalidated target to prevent a kernel panic."];
-            [self finish:KRWStatusOK];
             return;
         }
 

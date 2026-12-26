@@ -15,9 +15,7 @@ struct ContentView: View {
     }
 
     @State private var phase: Phase = .idle
-    @State private var localOverlay = false
-    @State private var animateX = false
-    @State private var animateY = false
+    @AppStorage("overlayVisible") private var overlayVisible = false
 
     private var title: String {
         switch phase {
@@ -41,41 +39,19 @@ struct ContentView: View {
         phase == .idle || phase == .done
     }
 
-    private var overlayImage: UIImage? {
-        if let image = UIImage(named: "revealer_squircle") { return image }
-        if let path = Bundle.main.path(forResource: "revealer_squircle",
-                                       ofType: "png") {
-            return UIImage(contentsOfFile: path)
-        }
-        return nil
-    }
-
     var body: some View {
-        ZStack {
-            VStack {
-                Spacer()
-                Button(action: run) {
-                    Text(title)
-                        .foregroundColor(isBlue ? .blue : .primary)
-                }
-                .buttonStyle(.plain)
-                .disabled(!isEnabled)
-                Spacer()
+        VStack(spacing: 20) {
+            Spacer()
+            Text(title)
+                .foregroundColor(.secondary)
+            Button(action: toggleOverlay) {
+                Label(overlayVisible ? "إيقاف الصورة" : "تشغيل الصورة",
+                      systemImage: "power")
+                    .foregroundColor(isBlue ? .blue : .primary)
             }
-            if localOverlay, let image = overlayImage {
-                GeometryReader { geo in
-                    Image(uiImage: image)
-                        .resizable()
-                        .frame(width: 100, height: 100)
-                        .position(x: animateX ? geo.size.width - 80 : 80,
-                                  y: animateY ? geo.size.height - 220 : 140)
-                        .animation(.linear(duration: 2.4)
-                            .repeatForever(autoreverses: true), value: animateX)
-                        .animation(.linear(duration: 3.2)
-                            .repeatForever(autoreverses: true), value: animateY)
-                }
-                .allowsHitTesting(false)
-            }
+            .buttonStyle(.plain)
+            .disabled(!isEnabled)
+            Spacer()
         }
         .navigationTitle("Demo")
         .navigationBarTitleDisplayMode(.inline)
@@ -83,44 +59,31 @@ struct ContentView: View {
             if CommandLine.arguments.contains("--auto-run") {
                 // Give the first frame a moment to render before starting.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    run()
+                    run(showOverlay: true)
                 }
             }
         }
     }
 
-    private func run() {
+    private func toggleOverlay() {
         guard isEnabled else { return }
-        if RCDemoLocalOverlayTarget() {
-            phase = .done
-            localOverlay = true
-            UIApplication.shared.isIdleTimerDisabled = false
-            DispatchQueue.main.async {
-                animateX = true
-                animateY = true
-            }
-            return
-        }
+        run(showOverlay: !overlayVisible)
+    }
+
+    private func run(showOverlay: Bool) {
+        guard isEnabled else { return }
         phase = .kaslr
         // Long exploit phases: keep the display from sleeping mid-run.
         UIApplication.shared.isIdleTimerDisabled = true
-        RemoteCallRun { newPhase in
+        RemoteCallRun(showOverlay) { newPhase in
             DispatchQueue.main.async {
                 if let mapped = Phase(rawValue: Int(newPhase.rawValue)) {
                     phase = mapped
                     if mapped == .failed {
                         UIApplication.shared.isIdleTimerDisabled = false
                     } else if mapped == .done {
-                        // Drop to the Home Screen so the SpringBoard overlay
-                        // is what remains on screen, then exit the app.
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                            UIApplication.shared.perform(
-                                NSSelectorFromString("suspend"))
-                            DispatchQueue.main.asyncAfter(
-                                deadline: .now() + 0.5) {
-                                exit(0)
-                            }
-                        }
+                        overlayVisible = showOverlay
+                        UIApplication.shared.isIdleTimerDisabled = false
                     }
                 }
             }

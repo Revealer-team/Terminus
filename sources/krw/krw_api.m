@@ -82,10 +82,6 @@ static int RunProofLocked(void) {
     if (!gContext.ready) {
         return SetError(KRWStatusNotReady, @"probe requested before init");
     }
-    if ([gContext.profileIdentifier isEqualToString:@"ipad14,8-24A446"]) {
-        return SetError(KRWStatusVerificationFailed,
-            @"kernel I/O is disabled for the unvalidated ipad14,8-24A446 target");
-    }
 
     NSError *proofError = nil;
     BOOL bulkProof = gContext.prefersBulkProof;

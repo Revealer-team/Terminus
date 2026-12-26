@@ -76,8 +76,7 @@ static const KRWTargetProfile kProfiles[] = {
         // 93/94 and the 0x2710 post-object link; the H14 ANE (subtype 5)
         // carriers are the generated read_s5/zero_s5 templates, while the
         // subtype-7 write/exact carriers are retargeted.  Hardware validation
-        // of the ANE proof is still pending, so the run UI keeps a safe
-        // KASLR-first gate.
+        // of the ANE proof is still pending.
         .identifier = "ipad14,8-24A446",
         .machine = "iPad14,8",
         .build = "24A446",

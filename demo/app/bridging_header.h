@@ -13,8 +13,7 @@ typedef NS_ENUM(NSInteger, DemoPhase) {
     DemoPhaseRemoteCall3 = 8,  // remotecall'ing... (3/3)
 };
 
-/// Runs KASLR + the kernel exploit (via the KRW engine) and then the RemoteCall
-/// overlay demo.  Executes on a background queue; the block is called on that
-/// queue and must hop to the main queue itself.
-void RemoteCallRun(void (^phase)(DemoPhase phase));
-BOOL RCDemoLocalOverlayTarget(void);
+/// Runs KASLR + the kernel exploit (via the KRW engine) and then shows or
+/// hides the SpringBoard RemoteCall overlay.  Executes on a background queue;
+/// the block is called on that queue and must hop to the main queue itself.
+void RemoteCallRun(BOOL showOverlay, void (^phase)(DemoPhase phase));

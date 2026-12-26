@@ -80,6 +80,13 @@ def main() -> None:
     assert "kslide_resolve(" in engine
     assert "https://x.com/ecc521" in readme
     assert "ecdsa521" not in readme
+    assert ("SAFE " + "MODE") not in app
+    assert ("kernel I/O is disabled for the unvalidated ipad14,8-24A446 target") not in api
+    assert ("RCDemo" + "LocalOverlay" + "Target") not in read(
+        ROOT / "demo" / "app" / "demo_target.m")
+    assert "KRWDuoRemoteCallTargetIPad14_8_24A446" in read(
+        ROOT / "demo" / "app" / "remotecall" / "offsets_24a94425.h")
+    assert "does not establish" in readme
     assert "https://github.com/alfiecg24/libgrabkernel2" in readme
     assert "Alfie CG" in readme
     assert "for developing the ANE kernel exploit" in readme

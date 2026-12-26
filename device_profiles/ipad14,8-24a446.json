@@ -21,7 +21,7 @@
   "evidence": {
     "ane_architecture": "h14g",
     "ane_driver_equivalent_profile": "iphone12,8-24A446",
-    "ane_driver_note": "AppleH11ANEInterface __TEXT_EXEC is instruction-for-instruction identical to iPhone12,8/24A446 across all 339018 instructions; only literal-offset formatting differs, so the validated read sink 235/236, context 251/252 and write 91/92 geometry applies.",
+    "ane_driver_note": "AppleH11ANEInterface __TEXT_EXEC matches iPhone12,8/24A446 across all 339018 instructions modulo relocated data addresses. The 24A446 H11 result path stores through saved x26 and reads its post-object/envelope pair at context+0x2710/0x2718, so this build uses read sink planes 237/238, write sink planes 93/94 and post-object link 0x2710. Hardware validation of this carrier geometry is pending.",
     "ane_firmware": "Firmware/ane/h14_ane_fw_bia_j6x.im4p",
     "ane_interface_text_exec_sha256": "5819f9a2b2ecf69ed2c27edafafb0710369048d1b99f2d6a467a35cc136bd8a0",
     "ane_interface_text_sha256": "37e293e12c8bffb4380fc254030cb7e402fa8b78dec9b016d68adb3ed4a9ed99",
@@ -67,6 +67,12 @@
     "templates": {
       "read": "read_s5_template.hwx",
       "zero": "zero_s5_template.hwx"
+    },
+    "duo_remotecall": {
+      "allproc": "0xfffffe000b7d8540",
+      "pid_hash_descriptor": "0xfffffe000b8171f8",
+      "platform_task_policy": "0xfffffe0007e80e18",
+      "structure_layout": "inherited arm64e.x1 layout from the exact 24A446 iPhone19,2 profile; not yet verified on iPad14,8 hardware"
     }
   },
   "firmware": {

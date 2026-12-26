@@ -8662,6 +8662,7 @@ enum {
     RCDuoOverlaySpillBytes = 80,
     RCDuoOverlayTableMax = 0x140,
     RCDuoOverlayPhasePauseSeconds = 12,
+    RCDuoOverlayWindowTag = 0x5245564C,
 };
 
 static BOOL RCDuoTranslateSharedCacheAddress(
@@ -8838,8 +8839,10 @@ static BOOL RCDuoRemotePhasePause(
      * overlay can suspend SpringBoard past its watchdog deadline.  Reject
      * that phase before replying to the pending exception.  The overlay path
      * below commits through SpringBoard's restored outer run loop instead. */
-    if (KRWDuoRemoteCallCurrentTarget() ==
-            KRWDuoRemoteCallTarget24A446 &&
+    if ((KRWDuoRemoteCallCurrentTarget() ==
+             KRWDuoRemoteCallTarget24A446 ||
+         KRWDuoRemoteCallCurrentTarget() ==
+             KRWDuoRemoteCallTargetIPad14_8_24A446) &&
         [phase isEqualToString:@"phase-3-commit"]) {
         if (error) *error = RCError(170,
             @"24A446 final nested run loop is disabled");
@@ -8908,7 +8911,8 @@ static BOOL RCDuoRunOverlay(
     RCDuoPACSigner *signer, uint64_t targetThread,
     uint64_t targetOriginalOptions, mach_port_t exceptionPort,
     RCDuoExceptionMessage *pending, BOOL *pendingActive,
-    void (^progress)(NSInteger), krw_log_block_t logger, NSError **error) {
+    BOOL showOverlay, void (^progress)(NSInteger),
+    krw_log_block_t logger, NSError **error) {
     uint64_t objcMsgSend = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT,
                                                          "objc_msgSend");
     uint64_t mallocFn = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT, "malloc");
@@ -8949,6 +8953,54 @@ static BOOL RCDuoRunOverlay(
         !stringClass || !numberClass || !animationClass) {
         if (error) *error = RCError(165, @"UIKit class resolution failed");
         return NO;
+    }
+
+    uint64_t app = 0, windows = 0, host = 0, scene = 0, window = 0;
+    if (!RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, objcMsgSend, appClass,
+            "sharedApplication", 0, 0, 0, 0, 0, &app, logger, error) ||
+        !RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, objcMsgSend, app,
+            "windows", 0, 0, 0, 0, 0, &windows, logger, error)) return NO;
+    uint64_t windowCount = 0;
+    if (!RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, objcMsgSend, windows,
+            "count", 0, 0, 0, 0, 0, &windowCount, logger, error)) return NO;
+    uint64_t existingWindow = 0;
+    for (uint64_t index = 0; index < windowCount; ++index) {
+        uint64_t candidate = 0, tag = 0;
+        if (!RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
+                exceptionPort, pending, pendingActive, objcMsgSend, windows,
+                "objectAtIndex:", 1, index, 0, 0, 0, &candidate, logger,
+                error)) return NO;
+        if (!candidate) continue;
+        if (!RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
+                exceptionPort, pending, pendingActive, objcMsgSend, candidate,
+                "tag", 0, 0, 0, 0, 0, &tag, logger, error)) return NO;
+        if ((NSInteger)tag == (NSInteger)RCDuoOverlayWindowTag) {
+            existingWindow = candidate;
+            break;
+        }
+    }
+    if (!showOverlay) {
+        if (existingWindow && !RCDuoRemoteMessage(
+                signer, targetThread, targetOriginalOptions, exceptionPort,
+                pending, pendingActive, objcMsgSend, existingWindow,
+                "setHidden:", 1, 1, 0, 0, 0, NULL, logger, error)) return NO;
+        RCLog(logger,
+            @"RC DUO CALL overlay=HIDDEN window=0x%016llx present=%d restore=outer-run-loop",
+            existingWindow, existingWindow ? 1 : 0);
+        return YES;
+    }
+    if (existingWindow) {
+        if (!RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
+                exceptionPort, pending, pendingActive, objcMsgSend,
+                existingWindow, "setHidden:", 1, 0, 0, 0, 0, NULL, logger,
+                error)) return NO;
+        RCLog(logger,
+            @"RC DUO CALL overlay=SHOWN window=0x%016llx reuse=1 restore=outer-run-loop",
+            existingWindow);
+        return YES;
     }
 
     void *linearSymbol = dlsym(RTLD_DEFAULT,
@@ -9014,14 +9066,7 @@ static BOOL RCDuoRunOverlay(
                 data, 10, NULL, logger, error, @"setjmp-spill")) return NO;
     }
 
-    uint64_t app = 0, windows = 0, host = 0, scene = 0, window = 0;
     if (!RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
-            exceptionPort, pending, pendingActive, objcMsgSend, appClass,
-            "sharedApplication", 0, 0, 0, 0, 0, &app, logger, error) ||
-        !RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
-            exceptionPort, pending, pendingActive, objcMsgSend, app,
-            "windows", 0, 0, 0, 0, 0, &windows, logger, error) ||
-        !RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
             exceptionPort, pending, pendingActive, objcMsgSend, windows,
             "firstObject", 0, 0, 0, 0, 0, &host, logger, error) ||
         !RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
@@ -9033,7 +9078,11 @@ static BOOL RCDuoRunOverlay(
         !RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
             exceptionPort, pending, pendingActive, objcMsgSend, window,
             "initWithWindowScene:", 1, scene, 0, 0, 0, &window, logger,
-            error) || !window) return NO;
+            error) || !window ||
+        !RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, objcMsgSend, window,
+            "setTag:", 1, RCDuoOverlayWindowTag, 0, 0, 0, NULL, logger,
+            error)) return NO;
     arguments[0] = 1000000;
     arguments[1] = 0;
     if (!RCDuoRemoteDispatch(signer, targetThread, targetOriginalOptions,
@@ -9277,7 +9326,7 @@ static BOOL RCDuoRunOverlay(
     return YES;
 }
 
-static BOOL RCRunDuoRemoteCall(BOOL runOverlay,
+static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL showOverlay,
                                void (^progress)(NSInteger),
                                pid_t *remotePID, krw_log_block_t logger,
                                NSError **error) {
@@ -9773,7 +9822,7 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay,
     if (runOverlay && validReturnTrap && observedPID == springBoardPID) {
         overlayPassed = RCDuoRunOverlay(
             &pacSigner, targetThread, targetOriginalOptions, exceptionPort,
-            &returnException, &pendingActive, progress, logger,
+            &returnException, &pendingActive, showOverlay, progress, logger,
             &operationError);
     } else if (runOverlay && !operationError) {
         operationError = RCError(46, [NSString stringWithFormat:
@@ -10032,10 +10081,17 @@ cleanup:
 
 BOOL krw_duo_remotecall_getpid(pid_t *remotePID, krw_log_block_t logger,
                                NSError **error) {
-    return RCRunDuoRemoteCall(NO, nil, remotePID, logger, error);
+    return RCRunDuoRemoteCall(NO, NO, nil, remotePID, logger, error);
+}
+
+BOOL krw_duo_remote_call_overlay(BOOL showOverlay,
+                                 void (^progress)(NSInteger),
+                                 krw_log_block_t logger, NSError **error) {
+    return RCRunDuoRemoteCall(YES, showOverlay, progress, NULL, logger,
+                              error);
 }
 
 BOOL krw_duo_remote_call(void (^progress)(NSInteger),
                          krw_log_block_t logger, NSError **error) {
-    return RCRunDuoRemoteCall(YES, progress, NULL, logger, error);
+    return krw_duo_remote_call_overlay(YES, progress, logger, error);
 }
