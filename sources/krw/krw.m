@@ -1465,6 +1465,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
                 code:12 error:error];
         }
     }
+    const BOOL neededDisclosure = !haveSlide;
     if (!haveSlide) {
         NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
         unsigned timeoutSeconds = 60;
@@ -1552,13 +1553,16 @@ static void KSLideLogToContext(void *opaque, const char *message) {
             Hex64(slide), Hex64(base)]];
     }
 
-    if (_kaslrOnly) {
+    const BOOL safeKASLRFirst =
+        neededDisclosure && getenv("KRW_SAFE_KASLR_FIRST") != NULL;
+    if (_kaslrOnly || safeKASLRFirst) {
         _suppressLogging = NO;
         self.slide = slide;
         self.runtimeKernelBase = base;
         self.staged = YES;
         [self emit:[NSString stringWithFormat:
-            @"KASLR ONLY PASS slide=%@ base=%@",
+            @"%@ slide=%@ base=%@",
+            safeKASLRFirst ? @"KASLR SAFE PASS" : @"KASLR ONLY PASS",
             Hex64(slide), Hex64(base)]];
         return YES;
     }

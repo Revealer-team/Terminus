@@ -1,6 +1,7 @@
 #import "krw.h"
 
 #import <UIKit/UIKit.h>
+#import <stdlib.h>
 #import <sys/sysctl.h>
 
 static NSString *SystemValue(const char *name)
@@ -149,6 +150,16 @@ static NSString *SystemValue(const char *name)
     });
 }
 
+- (void)finishStaged
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        self.running = NO;
+        self.runButton.enabled = YES;
+        [self.runButton setTitle:@"CONTINUE"
+                         forState:UIControlStateNormal];
+    });
+}
+
 - (void)run
 {
     if (self.running) return;
@@ -161,6 +172,12 @@ static NSString *SystemValue(const char *name)
 
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
+        NSString *machine = [[SystemValue("hw.machine") lowercaseString] copy];
+        NSString *build = [SystemValue("kern.osversion") copy];
+        if ([machine isEqualToString:@"ipad14,8"] &&
+            [build isEqualToString:@"24A446"]) {
+            setenv("KRW_SAFE_KASLR_FIRST", "1", 1);
+        }
         BOOL kaslrOnly = [arguments containsObject:@"--kaslr-only"];
         BOOL standardProofDuringInit =
             [arguments containsObject:@"--krw-proof"];
@@ -179,6 +196,13 @@ static NSString *SystemValue(const char *name)
                 [self finish:KRWStatusOK];
                 return;
             }
+            if (getenv("KRW_SAFE_KASLR_FIRST") != NULL) {
+                [self appendStage:@"KASLR OK"];
+                [self append:@"KASLR resolved and cached safely.
+Tap CONTINUE to run the kernel I/O test."];
+                [self finishStaged];
+                return;
+            }
             [self append:@"KASLR slide cached. Continuing initialization."];
             status = krw_init(logger);
         }
@@ -189,8 +213,6 @@ static NSString *SystemValue(const char *name)
             return;
         }
 
-        NSString *machine = [SystemValue("hw.machine") lowercaseString];
-        NSString *build = SystemValue("kern.osversion");
         // A zero read guard is reported only after this session has opened
         // its socket carrier and stopped ANE. Select its cleanup path from
         // that live state rather than from a fixed device name.
