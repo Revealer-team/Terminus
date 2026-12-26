@@ -52,17 +52,22 @@
     "trace_counter_offset": "0x1ca28",
     "trace_ring_offset": "0x4a28",
     "write_sink_planes": [
-      91,
-      92
+      93,
+      94
     ],
     "read_sink_planes": [
-      235,
-      236
+      237,
+      238
     ],
     "read_context_planes": [
       251,
       252
-    ]
+    ],
+    "ane_read_post_object_link_offset": "0x2710",
+    "templates": {
+      "read": "read_s5_template.hwx",
+      "zero": "zero_s5_template.hwx"
+    }
   },
   "firmware": {
     "ipsw_sha256": "852bfa1038baa7f60bb7d8e5614821bdfeaf95ebe51324bb3be6c67a88f07b03",

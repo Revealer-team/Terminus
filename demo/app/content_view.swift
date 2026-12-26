@@ -15,6 +15,9 @@ struct ContentView: View {
     }
 
     @State private var phase: Phase = .idle
+    @State private var localOverlay = false
+    @State private var animateX = false
+    @State private var animateY = false
 
     private var title: String {
         switch phase {
@@ -38,16 +41,41 @@ struct ContentView: View {
         phase == .idle || phase == .done
     }
 
+    private var overlayImage: UIImage? {
+        if let image = UIImage(named: "revealer_squircle") { return image }
+        if let path = Bundle.main.path(forResource: "revealer_squircle",
+                                       ofType: "png") {
+            return UIImage(contentsOfFile: path)
+        }
+        return nil
+    }
+
     var body: some View {
-        VStack {
-            Spacer()
-            Button(action: run) {
-                Text(title)
-                    .foregroundColor(isBlue ? .blue : .primary)
+        ZStack {
+            VStack {
+                Spacer()
+                Button(action: run) {
+                    Text(title)
+                        .foregroundColor(isBlue ? .blue : .primary)
+                }
+                .buttonStyle(.plain)
+                .disabled(!isEnabled)
+                Spacer()
             }
-            .buttonStyle(.plain)
-            .disabled(!isEnabled)
-            Spacer()
+            if localOverlay, let image = overlayImage {
+                GeometryReader { geo in
+                    Image(uiImage: image)
+                        .resizable()
+                        .frame(width: 100, height: 100)
+                        .position(x: animateX ? geo.size.width - 80 : 80,
+                                  y: animateY ? geo.size.height - 220 : 140)
+                        .animation(.linear(duration: 2.4)
+                            .repeatForever(autoreverses: true), value: animateX)
+                        .animation(.linear(duration: 3.2)
+                            .repeatForever(autoreverses: true), value: animateY)
+                }
+                .allowsHitTesting(false)
+            }
         }
         .navigationTitle("Demo")
         .navigationBarTitleDisplayMode(.inline)
@@ -63,6 +91,16 @@ struct ContentView: View {
 
     private func run() {
         guard isEnabled else { return }
+        if RCDemoLocalOverlayTarget() {
+            phase = .done
+            localOverlay = true
+            UIApplication.shared.isIdleTimerDisabled = false
+            DispatchQueue.main.async {
+                animateX = true
+                animateY = true
+            }
+            return
+        }
         phase = .kaslr
         // Long exploit phases: keep the display from sleeping mid-run.
         UIApplication.shared.isIdleTimerDisabled = true

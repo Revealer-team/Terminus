@@ -119,7 +119,7 @@ static NSString *KRWCloneTargetArchitecture(void) {
     NSString *build = KRWSysctlString("kern.osversion");
     if ([machine isEqualToString:@"iPad14,8"] &&
         [build isEqualToString:@"24A446"]) {
-        return @"h14g";
+        return @"h14";
     }
     return @"h12";
 }

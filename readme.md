@@ -124,11 +124,13 @@ The `iPhone19,2` / `24A446` profile is runtime-validated on iPhone 18 Pro. Its
 I/O proof and acknowledged bulk session were all verified on the exact build.
 
 An `iPad14,8` (iPad Air 11-inch, M2) profile for iPadOS 27.0.1 (`24A446`) is
-included from the exact `kernelcache.release.j507` fileset and its `h14g`
-(`hwx` subtype 5) target record. It has not yet been validated on hardware,
-so the active profile currently runs KASLR and layout diagnostics only and
-advertises no kernel read/write capabilities. The Demo overlay is also
-disabled for this target.
+included from the exact `kernelcache.release.j507` fileset and its H14
+(`hwx` subtype 5) target record, using the generated `read_s5` / `zero_s5`
+carriers and the exact 24A446 H11 read/write geometry (237/238, 93/94,
+post-link 0x2710). Hardware validation of the ANE proof is still pending, so
+the app keeps a KASLR-first safe gate and the Demo shows the animated
+`revealer_squircle` overlay locally inside the app instead of opting this
+target into the unvalidated SpringBoard RemoteCall path.
 
 ## Credits
 

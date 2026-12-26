@@ -3218,8 +3218,13 @@ static void KSLideLogToContext(void *opaque, const char *message) {
     // H18 reloads it from main-sp+0xd8.  Each output plane advances four
     // bytes, so the persistent caller-stack overwrite moves back two planes
     // on H18.  The callee-saved x22/x19 lanes remain 97/98 and 103/104.
-    const BOOL h18ExactLayout = _profile->zeroMapCount == 2;
-    const uint32_t callerProcedureLowPlane = h18ExactLayout ? 163 : 165;
+    // The 24A446/24A94425 caller frames keep the x19 slot at +0xd8 instead
+    // of +0xe0, so the persistent caller-stack overwrite moves back two
+    // planes.  This layout shift is not tied to the H18 two-pair zero graph.
+    const BOOL shiftedCallerStack =
+        _profile->zeroMapCount == 2 ||
+        _profile->readPostObjectLinkOffset != 0;
+    const uint32_t callerProcedureLowPlane = shiftedCallerStack ? 163 : 165;
     const uint32_t callerProcedureHighPlane =
         callerProcedureLowPlane + 1;
     BOOL patched =

@@ -37,3 +37,11 @@ RCDemoTarget RCDemoCurrentTarget(NSString **machineOut, NSString **buildOut)
     }
     return RCDemoTargetUnsupported;
 }
+
+BOOL RCDemoLocalOverlayTarget(void)
+{
+    NSString *machine = SystemValue("hw.machine");
+    NSString *build = SystemValue("kern.osversion");
+    return [machine isEqualToString:@"iPad14,8"] &&
+        [build isEqualToString:@"24A446"];
+}
