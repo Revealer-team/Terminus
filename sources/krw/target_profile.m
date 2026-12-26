@@ -79,17 +79,10 @@ static const KRWTargetProfile kProfiles[] = {
         .identifier = "ipad14,8-24A446",
         .machine = "iPad14,8",
         .build = "24A446",
-        .capabilities = KRWCapabilityBootKCRead |
-            KRWCapabilityBootKCWrite |
-            KRWCapabilityUnalignedBufferIO |
-            KRWCapabilityExactRelayRestore |
-            KRWCapabilityTransientZeroWrite |
-            KRWCapabilityArbitraryMappedRead |
-            KRWCapabilityArbitraryMappedWrite |
-            KRWCapabilityCrossQwordIO |
-            KRWCapabilityCrossPageIO |
-            KRWCapabilityNeighborPreserving |
-            KRWCapabilityPersistentLifecycle,
+        // Diagnostics-only profile until the ANE carrier path is validated
+        // on hardware.  KASLR and layout checks run, but no ANE kernel I/O
+        // capability is advertised, so proof/API calls fail closed.
+        .capabilities = KRWCapabilityPersistentLifecycle,
         .staticKernelBase = 0xfffffe000700c000ULL,
         .imageSize = 0x497c000ULL,
         .traceRingBase = 0xfffffe000b941dc8ULL,

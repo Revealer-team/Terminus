@@ -8838,10 +8838,8 @@ static BOOL RCDuoRemotePhasePause(
      * overlay can suspend SpringBoard past its watchdog deadline.  Reject
      * that phase before replying to the pending exception.  The overlay path
      * below commits through SpringBoard's restored outer run loop instead. */
-    if ((KRWDuoRemoteCallCurrentTarget() ==
-             KRWDuoRemoteCallTarget24A446 ||
-         KRWDuoRemoteCallCurrentTarget() ==
-             KRWDuoRemoteCallTargetIPad14_8_24A446) &&
+    if (KRWDuoRemoteCallCurrentTarget() ==
+            KRWDuoRemoteCallTarget24A446 &&
         [phase isEqualToString:@"phase-3-commit"]) {
         if (error) *error = RCError(170,
             @"24A446 final nested run loop is disabled");

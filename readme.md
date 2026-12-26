@@ -125,7 +125,10 @@ I/O proof and acknowledged bulk session were all verified on the exact build.
 
 An `iPad14,8` (iPad Air 11-inch, M2) profile for iPadOS 27.0.1 (`24A446`) is
 included from the exact `kernelcache.release.j507` fileset and its `h14g`
-(`hwx` subtype 5) target record. It has not yet been validated on hardware.
+(`hwx` subtype 5) target record. It has not yet been validated on hardware,
+so the active profile currently runs KASLR and layout diagnostics only and
+advertises no kernel read/write capabilities. The Demo overlay is also
+disabled for this target.
 
 ## Credits
 

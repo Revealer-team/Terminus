@@ -213,6 +213,15 @@ static NSString *SystemValue(const char *name)
             return;
         }
 
+        if ([machine isEqualToString:@"ipad14,8"] &&
+            [build isEqualToString:@"24A446"]) {
+            [self appendStage:@"SAFE MODE"];
+            [self append:@"KASLR and target profile checks passed."];
+            [self append:@"Kernel I/O is disabled for this unvalidated target to prevent a kernel panic."];
+            [self finish:KRWStatusOK];
+            return;
+        }
+
         // A zero read guard is reported only after this session has opened
         // its socket carrier and stopped ANE. Select its cleanup path from
         // that live state rather than from a fixed device name.
