@@ -70,6 +70,77 @@ static const KRWTargetProfile kProfiles[] = {
         .zeroMapCount = 1,
     },
     {
+        // M5 (T8142) iPad Pro 11-inch on 27.2.1. All kernel addresses come
+        // from the exact 24B156 iPad17,1 kernelcache. The AppleH16ANEInterface
+        // 10.102.4 binary is identical to iPad16,1/24B156, and its CPU subtype
+        // dispatch maps the j817ap DeviceTree ane-type 0x210 to subtype 9.
+        // Keep the H16 carrier geometry and retarget the subtype-7 templates.
+        .identifier = "ipad17,1-24B156",
+        .machine = "iPad17,1",
+        .build = "24B156",
+        .capabilities = KRWCapabilityBootKCRead |
+            KRWCapabilityBootKCWrite |
+            KRWCapabilityUnalignedBufferIO |
+            KRWCapabilityExactRelayRestore |
+            KRWCapabilityArbitraryMappedRead |
+            KRWCapabilityArbitraryMappedWrite |
+            KRWCapabilityCrossQwordIO |
+            KRWCapabilityCrossPageIO |
+            KRWCapabilityNeighborPreserving |
+            KRWCapabilityNoTargetZero |
+            KRWCapabilityPersistentLifecycle,
+        .staticKernelBase = 0xfffffe000700c000ULL,
+        .imageSize = 0x4bdc000ULL,
+        .traceRingBase = 0xfffffe000bba2188ULL,
+        .traceRingCounter = 0xfffffe000bbba188ULL,
+        // IOMobileGraphicsFamily.__DATA keeps the exact 24B156 trace-ring
+        // geometry. Use the final 0x3000 bytes before its counter; the read
+        // setup resets that counter through the profile's scratch overlap.
+        .scratchBase = 0xfffffe000bbb7188ULL,
+        .scratchSize = 0x3000ULL,
+        .textExecBase = 0xfffffe000ad08000ULL,
+        .textExecProbeSize = 0x100000ULL,
+        .hostVMInfo64ControlBase = 0xfffffe000b8e4128ULL,
+        .hostVMInfo64DataBase = 0xfffffe000b9e5030ULL,
+        .hostVMInfo64Size = 0x1a0,
+        // The exact host_statistics64 cache table has stride 0x28: slot 2
+        // (control+0x28) holds the flavor-5/count-12 acknowledgment record,
+        // slot 7 (control+0xf0) holds the flavor-3/count-4 bulk record, and
+        // their backing stores are +0x1a0 and +0x29c from HOST_VM_INFO64.
+        .bulkReadControlBase = 0xfffffe000b8e4218ULL,
+        .bulkReadDataBase = 0xfffffe000b9e52ccULL,
+        .bulkReadFlavor = 3,
+        .bulkReadCount = 4,
+        .bulkReadAckControlBase = 0xfffffe000b8e4150ULL,
+        .bulkReadAckDataBase = 0xfffffe000b9e51d0ULL,
+        .bulkReadAckFlavor = 5,
+        .bulkReadAckCount = 12,
+        .readPostObjectLinkOffset = 0,
+        .readSinkLowPlane = 235,
+        .readSinkHighPlane = 236,
+        .hwxCPUSubtype = 9,
+        .readTemplate = "read_template",
+        .readTemplateSize = 65536,
+        .readTemplateSHA256 =
+            "40105d616b233d7cc629b5ab58f213d419ae00c2840d3d5771ce337b08cb1e24",
+        .writeTemplate = "write_max_template",
+        .writeTemplateSize = 81920,
+        .writeTemplateSHA256 =
+            "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
+        .writeLowPlane = 91,
+        .writeHighPlane = 92,
+        .exactBindVectorOffset = 0x160,
+        .exactWriteTemplate = "write_exact6_template",
+        .exactWriteTemplateSize = 81920,
+        .exactWriteTemplateSHA256 =
+            "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
+        .zeroTemplate = "zero_template",
+        .zeroTemplateSize = 65536,
+        .zeroTemplateSHA256 =
+            "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
+        .zeroMapCount = 1,
+    },
+    {
         .identifier = "iphone12,1-24B156",
         .machine = "iPhone12,1",
         .build = "24B156",

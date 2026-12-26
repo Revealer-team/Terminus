@@ -100,6 +100,7 @@ Terminus has been tested on these device/build pairs:
 | Device | iOS version | Build |
 | --- | --- | --- |
 | iPad mini (A17 Pro, `iPad16,1`) | 27.2.1 | `24B156` |
+| iPad Pro 11-inch (M5, `iPad17,1`) | 27.2.1 | `24B156` |
 | iPhone 11 (`iPhone12,1`) | 27.2.1 | `24B156` |
 | iPhone 11 Pro (`iPhone12,3`) | 27.2.1 | `24B156` |
 | iPhone SE (2nd generation, `iPhone12,8`) | 27.0.1 | `24A446` |

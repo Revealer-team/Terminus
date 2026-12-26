@@ -1,0 +1,38 @@
+{
+  "addresses": {
+    "host_vm_info64_control_base": "0xfffffe000b8e4128",
+    "host_vm_info64_data_base": "0xfffffe000b9e5030",
+    "host_vm_info64_size": "0x1a0",
+    "image_size": "0x4bdc000",
+    "static_kernel_base": "0xfffffe000700c000",
+    "text_exec_base": "0xfffffe000ad08000",
+    "text_exec_probe_size": "0x100000",
+    "trace_ring_base": "0xfffffe000bba2188",
+    "trace_ring_counter": "0xfffffe000bbba188"
+  },
+  "ane_interface": "com.apple.driver.AppleH16ANEInterface",
+  "build": "24B156",
+  "evidence": {
+    "board": "j817ap",
+    "bulk_read_ack_control_base": "0xfffffe000b8e4150",
+    "bulk_read_ack_data_base": "0xfffffe000b9e51d0",
+    "bulk_read_control_base": "0xfffffe000b8e4218",
+    "bulk_read_data_base": "0xfffffe000b9e52cc",
+    "device_tree_ane_type": "0x210",
+    "driver_ane_cpu_subtype": "9",
+    "driver_version": "10.102.4",
+    "graphics_data_base": "0xfffffe000bb9d760",
+    "graphics_data_size": "0x1ca48",
+    "host_stats_signature": "0xfffffe000ad87290",
+    "host_stats_variant": "umull",
+    "scratch_base": "0xfffffe000bbb7188",
+    "trace_counter_offset": "0x1ca28",
+    "trace_ring_offset": "0x4a28"
+  },
+  "kernel_sha256": "26766ede824116440f25d3f21392e6a2882a02927643b9abdd7bf92215de2da4",
+  "machine": "iPad17,1",
+  "runtime_validated": true,
+  "schema": 1,
+  "status": "runtime-validated",
+  "templates_validated": true
+}
