@@ -1,0 +1,42 @@
+name: Build Terminus Stage 1 Preflight IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ stage1-preflight ]
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned arm64e app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Terminus.xcodeproj \
+            -target Terminus \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ARCHS=arm64e \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+      - name: Ad-hoc sign and package IPA
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -name "Terminus.app" | head -n 1)
+          echo "App: $APP_PATH"
+          codesign --force --sign - --timestamp=none "$APP_PATH"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP"
+          zip -qry Terminus-Stage1.ipa Payload
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Terminus-Stage1-IPA
+          path: ${{ runner.temp }}/Terminus-Stage1.ipa

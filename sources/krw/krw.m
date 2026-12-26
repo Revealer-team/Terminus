@@ -954,7 +954,9 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         _h18ZeroDescriptorTypes[0] = 1;
         _h18ZeroDescriptorTypes[1] = 1;
         _kaslrOnly = [NSProcessInfo.processInfo.arguments
-            containsObject:@"--kaslr-only"];
+            containsObject:@"--kaslr-only"] ||
+            [NSProcessInfo.processInfo.environment[
+                @"TERMINUS_PREFLIGHT_ONLY"] boolValue];
         _suppressLogging = NO;
         if (!_kaslrOnly) {
             DurableResetFile(self.reportURL);

@@ -2,6 +2,7 @@
 
 #import <UIKit/UIKit.h>
 #import <sys/sysctl.h>
+#import <stdlib.h>
 
 static NSString *SystemValue(const char *name)
 {
@@ -31,7 +32,7 @@ static NSString *SystemValue(const char *name)
 - (NSString *)headerText
 {
     return [NSString stringWithFormat:
-        @"Terminus\n%@ / %@\n\nTap RUN TESTS to initialize and verify kernel I/O.\n",
+        @"Terminus - STAGE 1 PREFLIGHT (KASLR ONLY)\n%@ / %@\n\nNo ANE / no kernel R/W. Tap RUN PREFLIGHT.\n",
         SystemValue("hw.machine"), SystemValue("kern.osversion")];
 }
 
@@ -57,7 +58,7 @@ static NSString *SystemValue(const char *name)
     self.runButton.tintColor = UIColor.blackColor;
     self.runButton.titleLabel.font = [UIFont monospacedSystemFontOfSize:14
                                                                weight:UIFontWeightSemibold];
-    [self.runButton setTitle:@"RUN TESTS" forState:UIControlStateNormal];
+    [self.runButton setTitle:@"RUN PREFLIGHT" forState:UIControlStateNormal];
     [self.runButton addTarget:self action:@selector(run)
              forControlEvents:UIControlEventTouchUpInside];
 
@@ -156,12 +157,12 @@ static NSString *SystemValue(const char *name)
     self.runButton.enabled = NO;
     self.output.text = self.headerText;
     [self.runButton setTitle:@"INITIALIZING" forState:UIControlStateNormal];
-    [self appendStage:@"1/2  Initialize"];
-    [self append:@"Resolving KASLR and preparing the kernel primitive."];
+    [self appendStage:@"1/1  Preflight"];
+    [self append:@"Checking exact profile, kernelcache UUID and resolving KASLR slide (no ANE init)."];
 
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
-        BOOL kaslrOnly = [arguments containsObject:@"--kaslr-only"];
+        BOOL kaslrOnly = YES; // Stage 1 build: never enter ANE/kernel R/W setup.
         BOOL standardProofDuringInit =
             [arguments containsObject:@"--krw-proof"];
         BOOL bulkProofDuringInit =
@@ -172,13 +173,21 @@ static NSString *SystemValue(const char *name)
         };
         int status = krw_init(logger);
 
-        if (status == KRWStatusSlideStaged) {
-            if (kaslrOnly) {
+        if (kaslrOnly) {
+            if (status == KRWStatusSlideStaged) {
                 [self appendStage:@"PASS"];
-                [self append:@"KASLR slide resolved and cached for this boot."];
+                [self append:@"PREFLIGHT PASS: profile matched, exact kernelcache/UUID accepted, KASLR slide resolved and cached."];
+                [self append:@"No ANE model was loaded and no kernel read/write was attempted."];
                 [self finish:KRWStatusOK];
-                return;
+            } else {
+                [self appendStage:@"FAIL"];
+                [self append:@"PREFLIGHT-ONLY STOP: init returned without staged KASLR; refusing to continue."];
+                [self append:krw_last_error() ?: @"preflight failed"];
+                [self finish:status == KRWStatusOK ? KRWStatusPrimitiveFailed : status];
             }
+            return;
+        }
+        if (status == KRWStatusSlideStaged) {
             [self append:@"KASLR slide cached. Continuing initialization."];
             status = krw_init(logger);
         }
@@ -293,6 +302,7 @@ static NSString *SystemValue(const char *name)
 int main(int argc, char *argv[])
 {
     @autoreleasepool {
+        setenv("TERMINUS_PREFLIGHT_ONLY", "1", 1);
         return UIApplicationMain(argc, argv, nil,
             NSStringFromClass(TerminusAppDelegate.class));
     }

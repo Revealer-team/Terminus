@@ -1,0 +1,92 @@
+{
+  "addresses": {
+    "bulk_read_ack_control_base": "0xfffffff00af18118",
+    "bulk_read_ack_count": 12,
+    "bulk_read_ack_data_base": "0xfffffff00afa57f0",
+    "bulk_read_ack_flavor": 5,
+    "bulk_read_control_base": "0xfffffff00af181e0",
+    "bulk_read_count": 4,
+    "bulk_read_data_base": "0xfffffff00afa58ec",
+    "bulk_read_flavor": 3,
+    "host_vm_info64_control_base": "0xfffffff00af180f0",
+    "host_vm_info64_data_base": "0xfffffff00afa5650",
+    "host_vm_info64_size": "0x1a0",
+    "image_size": "0x4118000",
+    "scratch_base": "0xfffffff00b0f6800",
+    "scratch_size": "0x3000",
+    "static_kernel_base": "0xfffffff00700c000",
+    "text_exec_base": "0xfffffff00a3cc000",
+    "text_exec_probe_size": "0x100000",
+    "trace_ring_base": "0xfffffff00b0e1800",
+    "trace_ring_counter": "0xfffffff00b0f9800"
+  },
+  "ane_interface": "com.apple.driver.AppleH11ANEInterface",
+  "build": "24B119",
+  "capabilities": "0xbff",
+  "evidence": {
+    "exact_bind_vector_offset": "0x160",
+    "graphics_data_base": "0xfffffff00b0dcdd8",
+    "graphics_data_size": "0x1ca48",
+    "host_stats_signature": "0xfffffff00a414d04",
+    "host_stats_table_base": "0xfffffff00af180c8",
+    "host_stats_variant": "umull",
+    "hwx_cpu_subtype": 6,
+    "read_context_planes": [
+      251,
+      252
+    ],
+    "read_post_object_link_offset": 0,
+    "read_sink_planes": [
+      235,
+      236
+    ],
+    "scratch_derivation": "tail 0x3000 bytes of the graphics trace ring (traceRingCounter - 0x3000), same layout as iPhone15,3/24B5089g; kernel __DATA padding not validated as >=0x3000 on this build",
+    "scratch_overlaps_trace_ring": true,
+    "trace_counter_offset": "0x1ca28",
+    "trace_ring_offset": "0x4a28",
+    "write_sink_planes": [
+      91,
+      92
+    ],
+    "zero_map_count": 1
+  },
+  "ios_version": "27.2 (24B119)",
+  "kernel_sha256": "8837159d8001d0fbf6f79b04573499b8327afb9e268c2452d93cd45a13878556",
+  "kernel_uuid": "B88EB3FE-5546-C731-11A5-0E6430C6AE4A",
+  "kernel_version": "Darwin Kernel Version 27.2.0: Tue Oct 13 21:24:27 PDT 2026; root:xnu-13432.42.3~28/RELEASE_ARM64_T8120",
+  "kernelcache_bytes": 69058560,
+  "machine": "iPhone15,4",
+  "notes": [
+    "Offline candidate derived from the exact iPhone15,4 27.2 (24B119) kernelcache with Terminus tools/target_profile.py; no on-device run performed.",
+    "Kernelcache from ipsw.me remote extraction: sha256 matches target_profile.py; LC_UUID B88EB3FE-5546-C731-11A5-0E6430C6AE4A; xnu-13432.42.3~28/RELEASE_ARM64_T8120.",
+    "Host_statistics64 cache uses umull variant; host_vm_info64/bulk-read offsets follow the same +0xf0/+0x29c/+0x28/+0x1a0 slot contract used by all current Terminus profiles (needs hardware validation on 24B119).",
+    "A16/H15G geometry (subtype 6, planes 235/236 read, 91/92 write, zero map count 1) copied by analogy from h15g-krw iPhone15,3/24B5089g profile; NOT re-derived from AppleH11ANEInterface disassembly of this kernelcache. H16-load retargeting has been reported to panic on some A16 builds; keep write paths disabled until validated.",
+    "Scratch set to trace-ring tail (traceRingCounter - 0x3000); requires krw.m trace-counter reset behavior already present in upstream."
+  ],
+  "runtime_validated": false,
+  "schema": 1,
+  "status": "candidate",
+  "templates": {
+    "exact_write": {
+      "name": "write_exact6_template",
+      "sha256": "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
+      "size": 81920
+    },
+    "read": {
+      "name": "read_template",
+      "sha256": "40105d616b233d7cc629b5ab58f213d419ae00c2840d3d5771ce337b08cb1e24",
+      "size": 65536
+    },
+    "write": {
+      "name": "write_max_template",
+      "sha256": "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
+      "size": 81920
+    },
+    "zero": {
+      "name": "zero_template",
+      "sha256": "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
+      "size": 65536
+    }
+  },
+  "templates_validated": false
+}
