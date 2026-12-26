@@ -198,8 +198,8 @@ static NSString *SystemValue(const char *name)
             }
             if (getenv("KRW_SAFE_KASLR_FIRST") != NULL) {
                 [self appendStage:@"KASLR OK"];
-                [self append:@"KASLR resolved and cached safely.
-Tap CONTINUE to run the kernel I/O test."];
+                [self append:@"KASLR resolved and cached safely."];
+                [self append:@"Tap CONTINUE to run the kernel I/O test."];
                 [self finishStaged];
                 return;
             }
