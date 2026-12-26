@@ -208,6 +208,7 @@ typedef enum {
     KRWDuoRemoteCallTargetUnsupported = 0,
     KRWDuoRemoteCallTarget24A94425,
     KRWDuoRemoteCallTarget24A446,
+    KRWDuoRemoteCallTargetIPad14_8_24A446,
 } KRWDuoRemoteCallTarget;
 
 static inline int KRWDuoSystemValueEquals(const char *name,
@@ -234,6 +235,9 @@ static inline KRWDuoRemoteCallTarget KRWDuoRemoteCallCurrentTarget(void)
         } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone19,2") &&
                    KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
             target = KRWDuoRemoteCallTarget24A446;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad14,8") &&
+                   KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTargetIPad14_8_24A446;
         } else {
             target = KRWDuoRemoteCallTargetUnsupported;
         }
@@ -256,6 +260,21 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets.allproc = UINT64_C(0xfffffe000b7c8840);
             offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b87f948);
             offsets.platform_task_policy = UINT64_C(0xfffffe0007ee4d88);
+        });
+        return &offsets;
+    }
+    if (target == KRWDuoRemoteCallTargetIPad14_8_24A446) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            /* Exact 24A446 iPad14,8 kernelcache:
+             * allproc:          0xfffffe000b7d8540
+             * pid_hash_descriptor: 0xfffffe000b8171f8
+             * platform_task_policy: 0xfffffe0007e80e18 */
+            offsets.allproc = UINT64_C(0xfffffe000b7d8540);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b8171f8);
+            offsets.platform_task_policy = UINT64_C(0xfffffe0007e80e18);
         });
         return &offsets;
     }
