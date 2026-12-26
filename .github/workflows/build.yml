@@ -59,12 +59,12 @@ jobs:
 
       - name: Package unsigned IPAs
         run: |
-          rm -rf Payload-Terminus Payload-Demo Terminus-unsigned.ipa Demo-unsigned.ipa
-          mkdir -p Payload-Terminus Payload-Demo
-          cp -R out/Terminus.app Payload-Terminus/Terminus.app
-          (cd Payload-Terminus && zip -qr ../Terminus-unsigned.ipa Payload)
-          cp -R out-demo/Demo.app Payload-Demo/Demo.app
-          (cd Payload-Demo && zip -qr ../Demo-unsigned.ipa Payload)
+          rm -rf pkg-term pkg-demo Terminus-unsigned.ipa Demo-unsigned.ipa
+          mkdir -p pkg-term/Payload pkg-demo/Payload
+          cp -R out/Terminus.app pkg-term/Payload/Terminus.app
+          cp -R out-demo/Demo.app pkg-demo/Payload/Demo.app
+          (cd pkg-term && zip -qr ../Terminus-unsigned.ipa Payload)
+          (cd pkg-demo && zip -qr ../Demo-unsigned.ipa Payload)
 
       - name: Upload build logs
         if: always()
