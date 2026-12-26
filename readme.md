@@ -68,8 +68,10 @@ closes the sockets, and unlocks and unmaps the page.
 ## Demo
 
 `Demo` contains a SpringBoard remote-call demonstration built on
-Terminus. It installs an animated overlay that remains active after Demo exits.
-Reboot before retrying if `Documents/bulk_session.open` survives a run.
+Terminus. Its power button installs or hides the animated overlay in
+SpringBoard, and the overlay remains active after Demo exits. The button
+state is remembered across app launches. Reboot before retrying if
+`Documents/bulk_session.open` survives a run.
 
 ## KASLR slide recovery
 
@@ -124,8 +126,32 @@ The `iPhone19,2` / `24A446` profile is runtime-validated on iPhone 18 Pro. Its
 I/O proof and acknowledged bulk session were all verified on the exact build.
 
 An `iPad14,8` (iPad Air 11-inch, M2) profile for iPadOS 27.0.1 (`24A446`) is
-included from the exact `kernelcache.release.j507` fileset and its `h14g`
-(`hwx` subtype 5) target record. It has not yet been validated on hardware.
+included from the exact `kernelcache.release.j507` fileset and its H14
+(`hwx` subtype 5) target record, using the generated `read_s5` / `zero_s5`
+carriers and the 24A446 H11 read/write geometry (237/238, 93/94, post-link
+0x2710). The Demo routes this target through the same three-phase SpringBoard
+RemoteCall path as the other `arm64e.x1` builds; it does not draw a local
+preview. That path still needs hardware validation, and the remaining M2
+issues are:
+
+- the H14/subtype-5 `read_s5` and `zero_s5` carriers, the retargeted
+  write/exact carriers, the M2 compiler-clone route (`h14` with the legacy MPS
+  1.3.13 dialect patch) and the ANE kernel I/O proof have not been executed on
+  an `iPad14,8`;
+- the KASLR disclosure and the 8 GB squeeze cap have not been exercised on
+  iPad14,8 hardware;
+- the Duo RemoteCall structure offsets are shared from the exact 24A446
+  `arm64e.x1` layout while only the late `__DATA` globals
+  (`allproc`, `pid_hash_descriptor`, `platform_task_policy`) come from
+  `kernelcache.release.j507`; the shared-layout assumption has not been
+  verified on M2 hardware;
+- the SpringBoard overlay commit/watchdog timing and the requirement that the
+  overlay remains active after Demo exits have not been observed on
+  `iPad14,8`.
+
+The GitHub Actions build only verifies compilation and packaging. A successful
+build does not establish KASLR recovery, kernel I/O, RemoteCall or overlay
+persistence on this target.
 
 ## Credits
 

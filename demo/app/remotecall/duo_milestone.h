@@ -158,4 +158,13 @@ FOUNDATION_EXPORT BOOL krw_duo_remote_call(
     krw_log_block_t _Nullable logger,
     NSError **error);
 
+/// Shows or hides the tagged SpringBoard overlay window. When no tagged
+/// window exists yet, showOverlay=YES installs one; showOverlay=NO succeeds
+/// without changing the device if no overlay is present.
+FOUNDATION_EXPORT BOOL krw_duo_remote_call_overlay(
+    BOOL showOverlay,
+    void (^ _Nullable progress)(NSInteger stage),
+    krw_log_block_t _Nullable logger,
+    NSError **error);
+
 NS_ASSUME_NONNULL_END

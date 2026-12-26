@@ -485,6 +485,11 @@ static double kstack_park(int n)
  * squeeze_hold() runs every groom tick and keeps the hold at that edge. */
 #define SQ_CHUNK (16u << 20)
 #define SQ_APP_MARGIN (384ull << 20)
+/* Do not try to hold every byte the process limit advertises on large-RAM
+ * devices: an 8 GB iPad can report >8 GB available, and filling all of it
+ * with incompressible pages gets the app jetsammed before stack_collect
+ * runs.  Keep at least half of physical RAM free for the kernel and daemons. */
+#define SQ_MAX_HOLD (4096ull << 20)
 static void **sq;
 static volatile int sq_n;
 static int sq_cap;
@@ -529,24 +534,46 @@ static void sq_fill(uint64_t *p, uint64_t x)
 /* Returns the MB held. */
 static size_t squeeze(void)
 {
-	size_t avail = os_proc_available_memory();
-	if (!avail)
-		return 0;
-	sq_cap = (int)(avail / SQ_CHUNK) + 1;
-	if (!(sq = calloc((size_t)sq_cap, sizeof *sq)))
-		return 0;
-	uint64_t x = 0x243F6A8885A308D3ull ^ (uint64_t)getpid();
-	while (sq_n < sq_cap && os_proc_available_memory() > SQ_APP_MARGIN + SQ_CHUNK) {
-		uint64_t *p = mmap(NULL, SQ_CHUNK, PROT_READ | PROT_WRITE,
-				   MAP_PRIVATE | MAP_ANON, -1, 0);
-		if (p == MAP_FAILED)
-			break;
-		sq_fill(p, x ^ (uint64_t)sq_n << 32);
-		sq[sq_n++] = p;
-	}
-	sustain_stop = 0;
-	sustain_live = !pthread_create(&sustain_tid, NULL, sustain_thread, NULL);
-	return (size_t)sq_n * (SQ_CHUNK >> 20);
+        size_t avail = os_proc_available_memory();
+        if (!avail)
+                return 0;
+        size_t max_hold = (size_t)SQ_MAX_HOLD;
+        uint64_t memsize = 0;
+        size_t memlen = sizeof memsize;
+        if (sysctlbyname("hw.memsize", &memsize, &memlen, NULL, 0) == 0 &&
+            memsize > 0) {
+                size_t half = (size_t)(memsize / 2);
+                if (half < max_hold)
+                        max_hold = half;
+        }
+        size_t max_chunks = max_hold / SQ_CHUNK;
+        if (max_chunks == 0)
+                max_chunks = 1;
+        size_t avail_chunks = avail / SQ_CHUNK + 1;
+        if (avail_chunks < max_chunks)
+                max_chunks = avail_chunks;
+        sq_cap = (int)max_chunks;
+        printf("[*] squeeze: available %zu MB, cap %zu MB\n",
+               avail >> 20, max_chunks * (SQ_CHUNK >> 20));
+        if (!(sq = calloc((size_t)sq_cap, sizeof *sq)))
+                return 0;
+        uint64_t x = 0x243F6A8885A308D3ull ^ (uint64_t)getpid();
+        while (sq_n < sq_cap && os_proc_available_memory() > SQ_APP_MARGIN + SQ_CHUNK) {
+                uint64_t *p = mmap(NULL, SQ_CHUNK, PROT_READ | PROT_WRITE,
+                                   MAP_PRIVATE | MAP_ANON, -1, 0);
+                if (p == MAP_FAILED)
+                        break;
+                sq_fill(p, x ^ (uint64_t)sq_n << 32);
+                sq[sq_n++] = p;
+                if ((sq_n % 16) == 0) {
+                        printf("[*] squeeze: %zu MB held, %zu MB available\n",
+                               (size_t)sq_n * (SQ_CHUNK >> 20),
+                               os_proc_available_memory() >> 20);
+                }
+        }
+        sustain_stop = 0;
+        sustain_live = !pthread_create(&sustain_tid, NULL, sustain_thread, NULL);
+        return (size_t)sq_n * (SQ_CHUNK >> 20);
 }
 
 /* The controller: called every groom tick. Too little pressure and the pageout

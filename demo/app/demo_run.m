@@ -41,7 +41,7 @@ static void ReportRemoteCallStage(void (^report)(DemoPhase), NSInteger stage)
     }
 }
 
-static BOOL RunDuo(void (^report)(DemoPhase))
+static BOOL RunDuo(BOOL showOverlay, void (^report)(DemoPhase))
 {
     RCDuoWorkerIOPrepareLocalToken();
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -52,11 +52,12 @@ static BOOL RunDuo(void (^report)(DemoPhase))
     NSError *error = nil;
     BOOL connected = RCDuoWorkerIOConnect(&io, NULL, &error);
     BOOL attached = connected && krw_duo_attach_worker_io(&io, &error);
-    BOOL passed = attached && krw_duo_remote_call(^(NSInteger stage) {
-        ReportRemoteCallStage(report, stage);
-    }, ^(NSString *line) {
-        DemoLog(line);
-    }, &error);
+    BOOL passed = attached && krw_duo_remote_call_overlay(
+        showOverlay, ^(NSInteger stage) {
+            ReportRemoteCallStage(report, stage);
+        }, ^(NSString *line) {
+            DemoLog(line);
+        }, &error);
 
     if (attached) krw_duo_detach_worker_io();
     if (io.fd >= 0 && !krw_duo_worker_io_quarantined()) {
@@ -98,7 +99,7 @@ static BOOL RunLegacy(KRWInfo info, void (^report)(DemoPhase))
     return YES;
 }
 
-void RemoteCallRun(void (^phase)(DemoPhase))
+void RemoteCallRun(BOOL showOverlay, void (^phase)(DemoPhase))
 {
     void (^report)(DemoPhase) = [phase copy];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -141,9 +142,16 @@ void RemoteCallRun(void (^phase)(DemoPhase))
             info.kernelSlide, info.kernelBase]);
 
         BOOL x1RemoteCall = target == RCDemoTargetDuo24A94425 ||
-            target == RCDemoTargetX1Phone24A446;
-        BOOL passed = x1RemoteCall ? RunDuo(report) :
-            RunLegacy(info, report);
+            target == RCDemoTargetX1Phone24A446 ||
+            target == RCDemoTargetX1Pad24A446;
+        BOOL passed = NO;
+        if (x1RemoteCall) {
+            passed = RunDuo(showOverlay, report);
+        } else if (!showOverlay) {
+            DemoLog(@"overlay toggle off is not supported on legacy targets");
+        } else {
+            passed = RunLegacy(info, report);
+        }
         report(passed ? DemoPhaseDone : DemoPhaseFailed);
     });
 }

@@ -1,4 +1,4 @@
-name: Build Terminus (unsigned IPA)
+name: Build Terminus and Demo (unsigned IPA)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,7 +27,7 @@ jobs:
             -target Terminus \
             -configuration Release \
             -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
+            IPHONEOS_DEPLOYMENT_TARGET=26.5 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -36,25 +36,50 @@ jobs:
             CONFIGURATION_BUILD_DIR="$PWD/out" \
             SYMROOT="$PWD/build" \
             OBJROOT="$PWD/build/obj" \
-            build 2>&1 | tee build.log
+            build 2>&1 | tee build-term.log
 
-      - name: Package unsigned IPA
+      - name: Build unsigned Demo.app
         run: |
-          rm -rf Payload Terminus-unsigned.ipa
-          mkdir -p Payload
-          cp -R out/Terminus.app Payload/Terminus.app
-          zip -qr Terminus-unsigned.ipa Payload
+          set -o pipefail
+          xcodebuild \
+            -project demo/Demo.xcodeproj \
+            -target Demo \
+            -configuration Release \
+            -sdk iphoneos \
+            IPHONEOS_DEPLOYMENT_TARGET=26.5 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ARCHS=arm64e \
+            ONLY_ACTIVE_ARCH=NO \
+            CONFIGURATION_BUILD_DIR="$PWD/out-demo" \
+            SYMROOT="$PWD/build-demo" \
+            OBJROOT="$PWD/build-demo/obj" \
+            build 2>&1 | tee build-demo.log
 
-      - name: Upload build log
+      - name: Package unsigned IPAs
+        run: |
+          rm -rf pkg-term pkg-demo Terminus-unsigned.ipa Demo-unsigned.ipa
+          mkdir -p pkg-term/Payload pkg-demo/Payload
+          cp -R out/Terminus.app pkg-term/Payload/Terminus.app
+          cp -R out-demo/Demo.app pkg-demo/Payload/Demo.app
+          (cd pkg-term && zip -qr ../Terminus-unsigned.ipa Payload)
+          (cd pkg-demo && zip -qr ../Demo-unsigned.ipa Payload)
+
+      - name: Upload build logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-log
-          path: build.log
+          name: build-logs
+          path: |
+            build-term.log
+            build-demo.log
 
-      - name: Upload unsigned IPA
+      - name: Upload unsigned IPAs
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Terminus-unsigned-ipa
-          path: Terminus-unsigned.ipa
+          name: unsigned-ipas
+          path: |
+            Terminus-unsigned.ipa
+            Demo-unsigned.ipa

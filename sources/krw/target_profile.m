@@ -71,11 +71,12 @@ static const KRWTargetProfile kProfiles[] = {
     },
     {
         // iPad Air 11-inch (M2, iPad14,8) on 27.0.1.  Every kernel address
-        // below comes from the exact 24A446 kernelcache.  Its
-        // AppleH11ANEInterface is instruction-identical to the validated
-        // iPhone12,8/24A446 driver, so the H12 native read and zero geometry
-        // applies; the ANE architecture is h14g (subtype 5).  On-device
-        // validation is still pending.
+        // below comes from the exact 24A446 kernelcache.  The exact-build
+        // AppleH11ANEInterface kext derives readSink 237/238, writeSink
+        // 93/94 and the 0x2710 post-object link; the H14 ANE (subtype 5)
+        // carriers are the generated read_s5/zero_s5 templates, while the
+        // subtype-7 write/exact carriers are retargeted.  Hardware validation
+        // of the ANE proof is still pending.
         .identifier = "ipad14,8-24A446",
         .machine = "iPad14,8",
         .build = "24A446",
@@ -83,19 +84,19 @@ static const KRWTargetProfile kProfiles[] = {
             KRWCapabilityBootKCWrite |
             KRWCapabilityUnalignedBufferIO |
             KRWCapabilityExactRelayRestore |
-            KRWCapabilityTransientZeroWrite |
             KRWCapabilityArbitraryMappedRead |
             KRWCapabilityArbitraryMappedWrite |
             KRWCapabilityCrossQwordIO |
             KRWCapabilityCrossPageIO |
             KRWCapabilityNeighborPreserving |
+            KRWCapabilityNoTargetZero |
             KRWCapabilityPersistentLifecycle,
         .staticKernelBase = 0xfffffe000700c000ULL,
         .imageSize = 0x497c000ULL,
         .traceRingBase = 0xfffffe000b941dc8ULL,
         .traceRingCounter = 0xfffffe000b959dc8ULL,
-        // Final page-aligned 0x3000 bytes of the zero-filled anonymous
-        // prelink tail immediately before __LINKINFO (0xfffffe000b988000).
+        // Final page-aligned 0x3000 zero bytes immediately before __LINKINFO
+        // (0xfffffe000b988000); no static references in the linker tail.
         .scratchBase = 0xfffffe000b985000ULL,
         .scratchSize = 0x3000ULL,
         .textExecBase = 0xfffffe000abc4000ULL,
@@ -116,30 +117,31 @@ static const KRWTargetProfile kProfiles[] = {
         .bulkReadAckDataBase = 0xfffffe000b7dd7f0ULL,
         .bulkReadAckFlavor = 5,
         .bulkReadAckCount = 12,
-        // The identical H11 driver uses the legacy pair with planes 235/236.
-        .readPostObjectLinkOffset = 0,
-        .readSinkLowPlane = 235,
-        .readSinkHighPlane = 236,
+        // The 24A446 H11 parser stores the read result through saved x26
+        // (planes 237/238) and loads its post-object pair at context+0x2710.
+        .readPostObjectLinkOffset = 0x2710,
+        .readSinkLowPlane = 237,
+        .readSinkHighPlane = 238,
         .hwxCPUSubtype = 5,
-        .readTemplate = "read_h12_template",
+        .readTemplate = "read_s5_template",
         .readTemplateSize = 65536,
         .readTemplateSHA256 =
-            "d877368e572f5f2fb95f4a4597ad199b2cae84e4f7d574418e3272fc045bd20b",
+            "ef3ebb89ef0c1b8b6cbd6abbe72ec41566f9999e97697b9d76639006173b27c5",
         .writeTemplate = "write_max_template",
         .writeTemplateSize = 81920,
         .writeTemplateSHA256 =
             "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
-        .writeLowPlane = 91,
-        .writeHighPlane = 92,
+        .writeLowPlane = 93,
+        .writeHighPlane = 94,
         .exactBindVectorOffset = 0x160,
         .exactWriteTemplate = "write_exact6_template",
         .exactWriteTemplateSize = 81920,
         .exactWriteTemplateSHA256 =
             "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
-        .zeroTemplate = "zero_h12_template",
+        .zeroTemplate = "zero_s5_template",
         .zeroTemplateSize = 65536,
         .zeroTemplateSHA256 =
-            "f2bd0dbb4838a10763c8ba381cbedc551528b7c7dc40f285e0e1fd6e2fad16dc",
+            "6b0c943a9b5549ab0fc09b2e74ced549f70cb5cbee89050a6475ea4dada0c8fc",
         .zeroMapCount = 1,
     },
     {

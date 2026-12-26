@@ -8,11 +8,17 @@
 #include <sys/sysctl.h>
 
 /*
- * iPhone19,4 / 24A94425 only.
+ * Exact arm64e.x1 targets only:
+ *   iPhone19,4 / 24A94425
+ *   iPhone19,2 / 24A446
+ *   iPad14,8   / 24A446
  *
  * Every value below was checked in the exact full-fileset IDA database for
  * kernelcache.release.iPhone19,4.  This table is intentionally separate from
- * the older 24B156 preflight layout.
+ * the older 24B156 preflight layout.  The 24A446 targets reuse this structure
+ * layout with only the late __DATA globals retargeted; the iPad14,8 globals
+ * were derived from the exact kernelcache.release.j507 fileset but the
+ * RemoteCall path still needs hardware validation.
  */
 typedef struct {
     uint64_t allproc;
@@ -208,6 +214,7 @@ typedef enum {
     KRWDuoRemoteCallTargetUnsupported = 0,
     KRWDuoRemoteCallTarget24A94425,
     KRWDuoRemoteCallTarget24A446,
+    KRWDuoRemoteCallTargetIPad14_8_24A446,
 } KRWDuoRemoteCallTarget;
 
 static inline int KRWDuoSystemValueEquals(const char *name,
@@ -234,6 +241,9 @@ static inline KRWDuoRemoteCallTarget KRWDuoRemoteCallCurrentTarget(void)
         } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone19,2") &&
                    KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
             target = KRWDuoRemoteCallTarget24A446;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad14,8") &&
+                   KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTargetIPad14_8_24A446;
         } else {
             target = KRWDuoRemoteCallTargetUnsupported;
         }
@@ -256,6 +266,21 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets.allproc = UINT64_C(0xfffffe000b7c8840);
             offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b87f948);
             offsets.platform_task_policy = UINT64_C(0xfffffe0007ee4d88);
+        });
+        return &offsets;
+    }
+    if (target == KRWDuoRemoteCallTargetIPad14_8_24A446) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            /* Exact 24A446 iPad14,8 kernelcache.release.j507 globals:
+             * allproc:              0xfffffe000b7d8540
+             * pid_hash_descriptor:  0xfffffe000b8171f8
+             * platform_task_policy: 0xfffffe0007e80e18 */
+            offsets.allproc = UINT64_C(0xfffffe000b7d8540);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b8171f8);
+            offsets.platform_task_policy = UINT64_C(0xfffffe0007e80e18);
         });
         return &offsets;
     }

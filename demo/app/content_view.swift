@@ -15,6 +15,7 @@ struct ContentView: View {
     }
 
     @State private var phase: Phase = .idle
+    @AppStorage("overlayVisible") private var overlayVisible = false
 
     private var title: String {
         switch phase {
@@ -39,10 +40,13 @@ struct ContentView: View {
     }
 
     var body: some View {
-        VStack {
+        VStack(spacing: 20) {
             Spacer()
-            Button(action: run) {
-                Text(title)
+            Text(title)
+                .foregroundColor(.secondary)
+            Button(action: toggleOverlay) {
+                Label(overlayVisible ? "إيقاف الصورة" : "تشغيل الصورة",
+                      systemImage: "power")
                     .foregroundColor(isBlue ? .blue : .primary)
             }
             .buttonStyle(.plain)
@@ -55,34 +59,31 @@ struct ContentView: View {
             if CommandLine.arguments.contains("--auto-run") {
                 // Give the first frame a moment to render before starting.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    run()
+                    run(showOverlay: true)
                 }
             }
         }
     }
 
-    private func run() {
+    private func toggleOverlay() {
+        guard isEnabled else { return }
+        run(showOverlay: !overlayVisible)
+    }
+
+    private func run(showOverlay: Bool) {
         guard isEnabled else { return }
         phase = .kaslr
         // Long exploit phases: keep the display from sleeping mid-run.
         UIApplication.shared.isIdleTimerDisabled = true
-        RemoteCallRun { newPhase in
+        RemoteCallRun(showOverlay) { newPhase in
             DispatchQueue.main.async {
                 if let mapped = Phase(rawValue: Int(newPhase.rawValue)) {
                     phase = mapped
                     if mapped == .failed {
                         UIApplication.shared.isIdleTimerDisabled = false
                     } else if mapped == .done {
-                        // Drop to the Home Screen so the SpringBoard overlay
-                        // is what remains on screen, then exit the app.
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                            UIApplication.shared.perform(
-                                NSSelectorFromString("suspend"))
-                            DispatchQueue.main.asyncAfter(
-                                deadline: .now() + 0.5) {
-                                exit(0)
-                            }
-                        }
+                        overlayVisible = showOverlay
+                        UIApplication.shared.isIdleTimerDisabled = false
                     }
                 }
             }
