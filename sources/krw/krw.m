@@ -553,6 +553,74 @@ static BOOL UsesH12NativeReadCarrier(const KRWTargetProfile *profile) {
         strcmp(profile->readTemplate, "read_h12_template") == 0;
 }
 
+static BOOL UsesH12NativeZeroCarrier(const KRWTargetProfile *profile) {
+    return profile && profile->zeroTemplate &&
+        strcmp(profile->zeroTemplate, "zero_h12_template") == 0;
+}
+
+static BOOL ProfileLayoutValid(const KRWTargetProfile *profile,
+                               uint64_t imageSize) {
+    if (!profile || imageSize == 0 || !profile->hwxCPUSubtype ||
+        profile->hostVMInfo64Size != 0x1a0 ||
+        profile->readSinkHighPlane != profile->readSinkLowPlane + 1) {
+        return NO;
+    }
+    uint64_t top = 0;
+    uint64_t hostControlEnd = 0;
+    uint64_t hostDataEnd = 0;
+    if (__builtin_add_overflow(profile->staticKernelBase, imageSize, &top) ||
+        profile->hostVMInfo64ControlBase < profile->staticKernelBase ||
+        profile->hostVMInfo64DataBase < profile->staticKernelBase ||
+        __builtin_add_overflow(profile->hostVMInfo64ControlBase, 0x28ULL,
+                               &hostControlEnd) ||
+        __builtin_add_overflow(profile->hostVMInfo64DataBase,
+                               profile->hostVMInfo64Size, &hostDataEnd) ||
+        hostControlEnd > top || hostDataEnd > top) {
+        return NO;
+    }
+    if (profile->capabilities & KRWCapabilityArbitraryMappedWrite) {
+        if (!profile->writeLowPlane || !profile->writeHighPlane ||
+            profile->writeHighPlane != profile->writeLowPlane + 1) {
+            return NO;
+        }
+    }
+    const BOOL hasBulk = profile->bulkReadControlBase != 0 ||
+        profile->bulkReadDataBase != 0 ||
+        profile->bulkReadAckControlBase != 0 ||
+        profile->bulkReadAckDataBase != 0;
+    if (!hasBulk) return YES;
+    uint64_t bulkControlEnd = 0;
+    uint64_t bulkDataEnd = 0;
+    uint64_t ackControlEnd = 0;
+    uint64_t ackDataEnd = 0;
+    if (!profile->bulkReadControlBase || !profile->bulkReadDataBase ||
+        !profile->bulkReadAckControlBase || !profile->bulkReadAckDataBase ||
+        !profile->bulkReadFlavor || !profile->bulkReadCount ||
+        !profile->bulkReadAckFlavor || !profile->bulkReadAckCount ||
+        profile->bulkReadCount > 0x68 || profile->bulkReadAckCount > 0x68 ||
+        profile->bulkReadControlBase < profile->staticKernelBase ||
+        profile->bulkReadDataBase < profile->staticKernelBase ||
+        profile->bulkReadAckControlBase < profile->staticKernelBase ||
+        profile->bulkReadAckDataBase < profile->staticKernelBase ||
+        profile->bulkReadControlBase == profile->bulkReadAckControlBase ||
+        profile->bulkReadDataBase == profile->bulkReadAckDataBase ||
+        __builtin_add_overflow(profile->bulkReadControlBase, 0x28ULL,
+                               &bulkControlEnd) ||
+        __builtin_add_overflow(profile->bulkReadDataBase,
+            (uint64_t)profile->bulkReadCount * sizeof(uint32_t),
+            &bulkDataEnd) ||
+        __builtin_add_overflow(profile->bulkReadAckControlBase, 0x28ULL,
+                               &ackControlEnd) ||
+        __builtin_add_overflow(profile->bulkReadAckDataBase,
+            (uint64_t)profile->bulkReadAckCount * sizeof(uint32_t),
+            &ackDataEnd) ||
+        bulkControlEnd > top || bulkDataEnd > top ||
+        ackControlEnd > top || ackDataEnd > top) {
+        return NO;
+    }
+    return YES;
+}
+
 static BOOL H12NativeReadCarrierMatchesProfile(
     NSData *source,
     const KRWTargetProfile *profile,
@@ -1184,9 +1252,13 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         return nil;
     }
     uint32_t sourceSubtype = Read32(data, 8);
+    // Bundled carriers are compiled for h12 (subtype 3) or h16g (subtype 7);
+    // either target may be header-retargeted to the profile's exact ANE
+    // subtype while the profile selects the matching parser geometry.
     if (Read32(data, 0) != 0xbeefface || Read32(data, 4) != 0x80 ||
         !_profile->hwxCPUSubtype ||
-        (sourceSubtype != 7 && sourceSubtype != _profile->hwxCPUSubtype)) {
+        (sourceSubtype != 3 && sourceSubtype != 7 &&
+         sourceSubtype != _profile->hwxCPUSubtype)) {
         [self fail:[NSString stringWithFormat:@"template %@ header mismatch", name]
               code:10 error:error];
         return nil;
@@ -1503,6 +1575,10 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         _profile->scratchBase < _profile->staticKernelBase ||
         staticScratchEnd > staticTop) {
         return [self fail:@"pinned kernel addresses outside measured BootKC"
+                         code:15 error:error];
+    }
+    if (!ProfileLayoutValid(_profile, imageSize)) {
+        return [self fail:@"target profile kernel layout failed validation"
                          code:15 error:error];
     }
 
@@ -2465,7 +2541,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
     // returns a live program after processing the malicious PlanarMap pair.
     // Pin that completion shape as tightly as the legacy post-store reject:
     // the exact H12 carrier has eight inputs and one output.
-    BOOL h12Completed = _profile->hwxCPUSubtype == 3 &&
+    BOOL h12Completed = UsesH12NativeZeroCarrier(_profile) &&
         _profile->zeroMapCount == 1 && !result.exceptionRaised &&
         result.loaded && result.programHandle != 0 &&
         result.numInputs == 8 && result.numOutputs == 1 && !result.loadError;
@@ -4468,7 +4544,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
     KRWModelLoadResult *maxResult = nil;
     NSString *route = nil;
     BOOL issued = NO;
-    const BOOL h12DirectZero = _profile->hwxCPUSubtype == 3 &&
+    const BOOL h12DirectZero = UsesH12NativeZeroCarrier(_profile) &&
         _profile->zeroMapCount == 1 && value == 0;
     if (h12DirectZero) {
         // H12's native zero carrier can publish parser residue after the
@@ -4511,7 +4587,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
     KRWModelLoadResult *rollbackZero = nil;
     KRWModelLoadResult *rollbackMax = nil;
     BOOL rollbackIssued = NO;
-    const BOOL h12RollbackZero = _profile->hwxCPUSubtype == 3 &&
+    const BOOL h12RollbackZero = UsesH12NativeZeroCarrier(_profile) &&
         _profile->zeroMapCount == 1 && baseline == 0;
     if (h12RollbackZero) {
         rollbackIssued = [self write64AtAddress:address value:baseline
