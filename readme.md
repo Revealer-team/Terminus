@@ -21,6 +21,10 @@ Terminus registers exact-build profiles for these device/build pairs. The status
 | iPhone 11 Pro (`iPhone12,3`) | 27.2.1 | `24B156` | runtime-validated |
 | iPhone SE (2nd generation) (`iPhone12,8`) | 27.0.1 | `24A446` | runtime-validated |
 | iPhone SE (2nd generation) (`iPhone12,8`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone 12 mini (`iPhone13,1`) | 27.0 | `24A437` | candidate |
+| iPhone 12 mini (`iPhone13,1`) | 27.0.1 | `24A446` | candidate |
+| iPhone 12 Pro (`iPhone13,3`) | 27.0.1 | `24A446` | candidate |
+| iPhone 12 Pro Max (`iPhone13,4`) | 27.0.1 | `24A446` | runtime-validated |
 | iPhone 13 Pro (`iPhone14,2`) | 27.0.1 | `24A446` | runtime-validated |
 | iPhone 13 Pro Max (`iPhone14,3`) | 27.0.1 | `24A446` | runtime-validated |
 | iPhone 13 mini (`iPhone14,4`) | 27.2 | `24B119` | runtime-validated |

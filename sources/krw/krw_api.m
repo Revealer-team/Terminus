@@ -428,8 +428,14 @@ int krw_kmax64(uint64_t address, uint64_t value) {
             return SetError(KRWStatusNotReady, @"kmax64 before krw_init");
         }
         if ([gContext supportsStableSocketCarrier]) {
-            return SetError(KRWStatusInvalidArgument,
-                @"atomic kmax64 is unavailable after ANE stops");
+            uint64_t old = 0;
+            int readStatus = krw_kreadbuf(address, &old, sizeof(old));
+            if (readStatus != KRWStatusOK) return readStatus;
+            if (value <= old) {
+                gLastError = @"";
+                return KRWStatusOK;
+            }
+            return krw_kwritebuf(address, &value, sizeof(value));
         }
         NSError *error = nil;
         if (![gContext write64MaxAtAddress:address value:value
