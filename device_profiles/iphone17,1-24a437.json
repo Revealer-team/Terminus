@@ -1,0 +1,55 @@
+{
+  "addresses": {
+    "bulk_read_ack_control_base": "0xfffffff00b708150",
+    "bulk_read_ack_data_base": "0xfffffff00b7f61d0",
+    "bulk_read_control_base": "0xfffffff00b708218",
+    "bulk_read_data_base": "0xfffffff00b7f62cc",
+    "host_vm_info64_control_base": "0xfffffff00b708128",
+    "host_vm_info64_data_base": "0xfffffff00b7f6030",
+    "host_vm_info64_size": "0x1a0",
+    "image_size": "0x4994000",
+    "scratch_base": "0xfffffff00b971a80",
+    "scratch_size": "0x3000",
+    "static_kernel_base": "0xfffffff00700c000",
+    "text_exec_base": "0xfffffff00ab48000",
+    "text_exec_probe_size": "0x100000",
+    "trace_ring_base": "0xfffffff00b95ca80",
+    "trace_ring_counter": "0xfffffff00b974a80"
+  },
+  "ane_interface": "com.apple.driver.AppleH16ANEInterface",
+  "build": "24A437",
+  "carrier_plan": {
+    "exact_route": "h18_zero_max",
+    "read_template": "read_s9_template",
+    "write_template": "write_max_template",
+    "zero_map_count": 2,
+    "zero_template": "zero_s9_h18"
+  },
+  "evidence": {
+    "ane_read_post_object_link_offset": "0x2710",
+    "ane_read_sink_planes": [
+      237,
+      238
+    ],
+    "ane_write_sink_planes": [
+      93,
+      94
+    ],
+    "bulk_flavor_3_count": 4,
+    "bulk_flavor_5_count": 12,
+    "hwx_cpu_subtype": 9,
+    "trace_counter_offset": "0x1ca28",
+    "trace_ring_offset": "0x4a28"
+  },
+  "firmware": {
+    "ipsw_sha256": null,
+    "ipsw_url": "https://updates.cdn-apple.com/2026FallFCS/16584c22-bd85-424c-a45d-5aa78098db98/iPhone17,1_27.0_24A437_Restore.ipsw"
+  },
+  "kernel_sha256": "a36b924108b63eefd7cc8fa9e54acc3a07544786d3edb316fbcf3b9fb7426b35",
+  "machine": "iPhone17,1",
+  "notes": "Derived 2026-12-27 by tools/offsetfinder2 from the 24A437 kernelcache (extracted from the Apple IPSW by HTTP range + LZFSE decode). Every kernel-side value is identical to the runtime-validated 24A446 row; the A18 carrier plan (read_s9 / zero_s9_h18 / subtype-9 retargeted write templates) is carried over from 24A446. No 24A437 hardware run yet: RUN TESTS first.",
+  "runtime_validated": false,
+  "schema": 1,
+  "status": "offsets-verified",
+  "templates_validated": true
+}
