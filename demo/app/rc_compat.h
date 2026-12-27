@@ -46,6 +46,8 @@ uint64_t kread_smrptr(uint64_t va);
 uint64_t kvtophys(uint64_t va);
 
 uint64_t proc_self(void);
+uint64_t rc_kernproc(void);
+BOOL rc_target_is_24b119(void);
 uint64_t proc_task(uint64_t proc);
 uint64_t task_self(void);
 uint64_t task_get_ipc_port_object(uint64_t task, mach_port_t port);
