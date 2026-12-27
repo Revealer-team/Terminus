@@ -22,6 +22,7 @@
 #include <dispatch/dispatch.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <mach-o/loader.h>
 #include <mach/mach.h>
 #include <os/proc.h>
@@ -584,8 +585,11 @@ static size_t squeeze(void)
 		return 0;
 	sq_limit = sq_ram_limit();
 	sq_pressure_start();
-	size_t max_hold = avail < sq_limit ? avail : sq_limit;
-	sq_cap = (int)(max_hold / SQ_CHUNK) + 1;
+	size_t max_chunks = sq_limit == SIZE_MAX ?
+		(avail / SQ_CHUNK) + 1 : sq_limit;
+	if (max_chunks > (size_t)INT_MAX)
+		max_chunks = INT_MAX;
+	sq_cap = (int)max_chunks;
 	if (!(sq = calloc((size_t)sq_cap, sizeof *sq)))
 		return 0;
 	uint64_t x = 0x243F6A8885A308D3ull ^ (uint64_t)getpid();
@@ -598,9 +602,11 @@ static size_t squeeze(void)
 		sq_fill(p, x ^ (uint64_t)sq_n << 32);
 		sq[sq_n++] = p;
 	}
+	size_t cap_mb = sq_limit == SIZE_MAX ? avail >> 20 :
+		sq_limit * (SQ_CHUNK >> 20);
 	printf("[*] squeeze: %zu MB held, %zu MB free before jetsam (cap %zu MB)\n",
 	       (size_t)sq_n * (SQ_CHUNK >> 20),
-	       os_proc_available_memory() >> 20, sq_limit * (SQ_CHUNK >> 20));
+	       os_proc_available_memory() >> 20, cap_mb);
 	sustain_stop = 0;
 	sustain_live = !pthread_create(&sustain_tid, NULL, sustain_thread, NULL);
 	return (size_t)sq_n * (SQ_CHUNK >> 20);
