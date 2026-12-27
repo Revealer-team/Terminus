@@ -542,9 +542,11 @@ static void sq_fill(uint64_t *p, uint64_t x)
 /* How much to hold. Defaults to the bounded share above; a file named
  * kslide_hold_mb in the app's Documents folder overrides it (256..4096), so the
  * pressure can be retuned on the device without rebuilding. */
+static size_t sq_default_budget = SQ_HOLD_MAX;
+
 static size_t squeeze_target(void)
 {
-	size_t budget = SQ_HOLD_MAX;
+	size_t budget = sq_default_budget;
 	const char *home = getenv("HOME");
 	if (home && *home) {
 		char knob[1024];
@@ -579,9 +581,18 @@ static size_t squeeze(void)
 	char machine[32] = {0};
 	size_t machine_len = sizeof machine;
 	sq_app_margin = 640ull << 20;
-	if (sysctlbyname("hw.machine", machine, &machine_len, NULL, 0) == 0 &&
-	    strcmp(machine, "iPhone16,1") == 0)
-		sq_app_margin = 1536ull << 20;
+	sq_default_budget = SQ_HOLD_MAX;
+	if (sysctlbyname("hw.machine", machine, &machine_len, NULL, 0) == 0) {
+		if (strcmp(machine, "iPhone16,1") == 0)
+			sq_app_margin = 1536ull << 20;
+		/* iPhone 16 Pro (iPhone17,1) on 24A437: 2 GiB of hold leaves
+		 * 4.5 GiB available and the pageout scan never runs, so
+		 * stack_collect() never frees a stack page (0 chain pages in
+		 * 60 s). 4 GiB recovers the slide in under 2 s. The
+		 * kslide_hold_mb knob still overrides this. */
+		else if (strcmp(machine, "iPhone17,1") == 0)
+			sq_default_budget = 4096ull << 20;
+	}
 	printf("[*] squeeze: target headroom %zu MB\n",
 	       sq_app_margin >> 20);
 	sq_hold_bytes = squeeze_target();

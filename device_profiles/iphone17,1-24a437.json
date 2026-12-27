@@ -47,9 +47,9 @@
   },
   "kernel_sha256": "a36b924108b63eefd7cc8fa9e54acc3a07544786d3edb316fbcf3b9fb7426b35",
   "machine": "iPhone17,1",
-  "notes": "Derived 2026-12-27 by tools/offsetfinder2 from the 24A437 kernelcache (extracted from the Apple IPSW by HTTP range + LZFSE decode). Every kernel-side value is identical to the runtime-validated 24A446 row; the A18 carrier plan (read_s9 / zero_s9_h18 / subtype-9 retargeted write templates) is carried over from 24A446. No 24A437 hardware run yet: RUN TESTS first.",
-  "runtime_validated": false,
+  "notes": "Runtime-validated on a physical iPhone 16 Pro (iPhone17,1), iOS 27.0 24A437, 2026-12-27: KASLR slide 0x2faac000 recovered, KRW_API INIT ready capabilities=0xbff, kread64 / kwritebuf / exact write + restore PASS, KRW_API PROBE PASS. Needs a 4096 MB squeeze hold on this 8 GiB device: the 2048 MB default leaves 4.5 GiB available, the pageout scan never runs and 60 s yields 0 frame-chain pages; with Documents/kslide_hold_mb=4096 the slide came back in 1.8 s. The kernelcache must be bundled as kernelcache.iphone17,1-24A437: the in-app libgrabkernel2 download fails on this firmware URL (range request rejected).",
+  "runtime_validated": true,
   "schema": 1,
-  "status": "offsets-verified",
+  "status": "runtime-validated",
   "templates_validated": true
 }
