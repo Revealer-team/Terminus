@@ -5,13 +5,16 @@
 #import <unistd.h>
 #import <mach/mach.h>
 
+#import "demo_target.h"
 #import "krw.h"
 
 // Minimal shim of the libjailbreak surface used by the RemoteCall code, with
-// hardcoded iPhone12,8 / iOS 27.2.1 (24B156) constants.  The spelling of
+// exact-build constants for the legacy A13 targets iPhone12,8 / 27.2.1
+// (24B156) and iPhone12,1 / 27.2 (24B119).  The spelling of
 // ksymbol()/koffsetof()/ksizeof() matches libjailbreak so the ported code is
-// unchanged.  Values marked "repo" were cross-checked in the 24B156
-// kernelcache/KDK; "live" were verified on device through the KRW proof.
+// unchanged.  The two exact kernels have identical __TEXT_EXEC instructions
+// apart from ADRP operands, so the shared A13 struct offsets below apply to
+// both; only the static allproc and post-mtx-lock LR addresses differ.
 typedef struct { uint64_t allproc; } rc_symbols_t;
 
 typedef struct {
@@ -34,7 +37,11 @@ typedef struct {
 
 extern rc_system_info_t gSystemInfo;
 
-void rc_compat_init(uint64_t slide);
+// Exact-build static continuation after lck_mtx_lock inside
+// thread_set_exception_ports_internal, selected by rc_compat_init().
+extern uint64_t gRCLrAfterMtxLockStatic;
+
+BOOL rc_compat_init(uint64_t slide, RCDemoTarget target);
 
 int kreadbuf(uint64_t va, void *out, size_t len);
 uint64_t kread64(uint64_t va);

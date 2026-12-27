@@ -9,12 +9,41 @@
 #import <mach/arm/thread_status.h>
 #import <mach/exception_types.h>
 #import <netinet/in.h>
+#import <pthread.h>
 #import <stddef.h>
 #import <string.h>
 #import <sys/select.h>
 #import <sys/socket.h>
+#import <sys/time.h>
 #import <time.h>
 #import <unistd.h>
+
+#include <stdio.h>
+
+static pthread_mutex_t gRCIOWorkerTraceLock = PTHREAD_MUTEX_INITIALIZER;
+
+static void RCIOWorkerTrace(NSString *format, ...) {
+    static FILE *file;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *path = [NSHomeDirectory()
+            stringByAppendingPathComponent:@"Documents/worker.log"];
+        file = fopen(path.UTF8String, "a");
+        if (file) setvbuf(file, NULL, _IONBF, 0);
+    });
+    if (!file) return;
+    va_list ap;
+    va_start(ap, format);
+    NSString *line = [[NSString alloc] initWithFormat:format arguments:ap];
+    va_end(ap);
+    NSString *full = [NSString stringWithFormat:@"[%@] %@",
+        RCDuoLogPrefix(), line];
+    pthread_mutex_lock(&gRCIOWorkerTraceLock);
+    fprintf(file, "%s\n", full.UTF8String);
+    fflush(file);
+    fsync(fileno(file));
+    pthread_mutex_unlock(&gRCIOWorkerTraceLock);
+}
 
 static NSString *const RCDuoWorkerIOErrorDomain =
     @"com.0xjohnny.krw.duo-worker-io";
@@ -47,9 +76,6 @@ enum { kDuoWorkerMaxWrite = 0x200 };
 
 static const uint64_t kDuoWorkerTROStackSlot = UINT64_C(0x128);
 static const uint64_t kDuoWorkerTROMaskSlot = UINT64_C(0x138);
-static const uint64_t kDuoWorkerVAMask = UINT64_C(0x3ffffffffff);
-static const uint64_t kDuoWorkerVASign = UINT64_C(0x20000000000);
-static const uint64_t kDuoWorkerTagMask = UINT64_C(0x0f00000000000000);
 
 _Static_assert(sizeof(RCDuoTROPostWakePlan) == 64,
                "TRO post-wake plan wire layout changed");
@@ -678,18 +704,11 @@ void RCDuoWorkerIOClose(RCDuoWorkerIO *io) {
 }
 
 static BOOL RCIOIsKernelPointer(uint64_t value) {
-    uint64_t normalized = value | kDuoWorkerTagMask;
-    return value != 0 &&
-        (normalized & UINT64_C(0xfffffc0000000000)) ==
-            UINT64_C(0xfffffc0000000000) &&
-        (value & kDuoWorkerVASign) != 0;
+    return RCDuoWorkerIsKernelPointer(value);
 }
 
 static uint64_t RCIOPointerForAccess(uint64_t raw) {
-    if (RCIOIsKernelPointer(raw)) return raw;
-    uint64_t value = raw & kDuoWorkerVAMask;
-    if (value & kDuoWorkerVASign) value |= ~kDuoWorkerVAMask;
-    return (value & ~kDuoWorkerTagMask) | (raw & kDuoWorkerTagMask);
+    return RCDuoWorkerCanonicalizePointer(raw);
 }
 
 static BOOL RCIOWorkerRead64(uint64_t address, uint64_t *value,
@@ -882,7 +901,9 @@ static BOOL RCIOWorkerTROScript(
                 RCIOWorkerRead64(kstack + o->arm_kernel_saved_state_sp,
                     &savedSP, "saved-sp")) {
                 result.kernelSP = RCIOPointerForAccess(savedSP);
-                if (RCIOIsKernelPointer(result.kernelSP)) break;
+                if (RCIOIsKernelPointer(result.kernelSP)) {
+                    break;
+                }
             }
         }
         fprintf(stderr,
@@ -1124,15 +1145,19 @@ complete:;
 }
 
 void RCDuoWorkerIOServer(void) {
+    RCIOWorkerTrace(@"server begin pid=%d", getpid());
     uint8_t token[16] = {0};
     if (!RCIOParseToken(token) ||
         !krw_duo_remotecall_milestone_is_supported()) {
+        RCIOWorkerTrace(@"server_identity_or_token=FAIL");
         fprintf(stderr, "RC DUO WORKER_IO server_identity_or_token=FAIL\n");
         return;
     }
     int init = krw_init(nil);
     if (init == KRWStatusSlideStaged) init = krw_init(nil);
     if (init != KRWStatusOK) {
+        RCIOWorkerTrace(@"server_init=%d error=%s", init,
+                        krw_last_error().UTF8String ?: "none");
         fprintf(stderr,
             "RC DUO WORKER_IO server_init=%d error=%s\n",
             init, krw_last_error().UTF8String ?: "none");
@@ -1141,6 +1166,7 @@ void RCDuoWorkerIOServer(void) {
     KRWInfo info = krw_info();
     int listener = socket(AF_INET, SOCK_STREAM, 0);
     if (listener < 0) {
+        RCIOWorkerTrace(@"socket_errno=%d", errno);
         fprintf(stderr, "RC DUO WORKER_IO socket_errno=%d\n", errno);
         return;
     }
@@ -1149,10 +1175,13 @@ void RCDuoWorkerIOServer(void) {
     struct sockaddr_in address = RCIOAddress();
     if (bind(listener, (struct sockaddr *)&address, sizeof(address)) < 0 ||
         listen(listener, 1) < 0) {
+        RCIOWorkerTrace(@"bind_errno=%d", errno);
         fprintf(stderr, "RC DUO WORKER_IO bind_errno=%d\n", errno);
         close(listener);
         return;
     }
+    RCIOWorkerTrace(@"server ready=1 pid=%d slide=0x%016llx",
+                    getpid(), info.kernelSlide);
     fprintf(stderr,
         "RC DUO WORKER_IO ready=1 pid=%d slide=0x%016llx\n",
         getpid(), info.kernelSlide);
@@ -1162,6 +1191,8 @@ void RCDuoWorkerIOServer(void) {
     struct timeval wait = {.tv_sec = 600};
     int selected = select(listener + 1, &set, NULL, NULL, &wait);
     if (selected != 1) {
+        RCIOWorkerTrace(@"accept_wait=%d errno=%d", selected,
+                        selected < 0 ? errno : 0);
         fprintf(stderr, "RC DUO WORKER_IO accept_wait=%d errno=%d\n",
                 selected, selected < 0 ? errno : 0);
         close(listener);
@@ -1170,6 +1201,7 @@ void RCDuoWorkerIOServer(void) {
     int client = accept(listener, NULL, NULL);
     close(listener);
     if (client < 0) {
+        RCIOWorkerTrace(@"accept_errno=%d", errno);
         fprintf(stderr, "RC DUO WORKER_IO accept_errno=%d\n", errno);
         return;
     }
@@ -1188,10 +1220,12 @@ void RCDuoWorkerIOServer(void) {
     };
     RCIOTransfer(client, &helloReply, sizeof(helloReply), YES);
     if (!authenticated) {
+        RCIOWorkerTrace(@"auth=FAIL");
         fprintf(stderr, "RC DUO WORKER_IO auth=FAIL\n");
         close(client);
         return;
     }
+    RCIOWorkerTrace(@"auth=PASS mode=socket-frame nonblocking=1");
     fprintf(stderr,
         "RC DUO WORKER_IO auth=PASS mode=socket-frame nonblocking=1\n");
     uint32_t expectedSequence = 1;
@@ -1210,6 +1244,8 @@ void RCDuoWorkerIOServer(void) {
             request.sequence == expectedSequence &&
             request.reserved == 0;
         if (!valid) {
+            RCIOWorkerTrace(@"request_invalid seq=%u expected=%u",
+                            request.sequence, expectedSequence);
             fprintf(stderr,
                 "RC DUO WORKER_IO request_invalid seq=%u expected=%u\n",
                 request.sequence, expectedSequence);
@@ -1219,10 +1255,13 @@ void RCDuoWorkerIOServer(void) {
         if (request.operation == RCDuoWorkerOpTROScript) {
             usedCarrier = YES;
             terminalScript = YES;
+            RCIOWorkerTrace(@"script_request seq=%u state=received",
+                            request.sequence);
             fprintf(stderr,
                 "RC DUO WORKER_IO script_request seq=%u state=received\n",
                 request.sequence);
             BOOL published = RCIOWorkerTROScript(client, &request);
+            RCIOWorkerTrace(@"script_terminal published=%d", published);
             fprintf(stderr,
                 "RC DUO WORKER_IO script_terminal published=%d\n",
                 published);
@@ -1311,18 +1350,29 @@ void RCDuoWorkerIOServer(void) {
             (unsigned long long)((uint64_t)clock() - start),
             reply.status == KRWStatusOK ? "none" :
                 (krw_last_error().UTF8String ?: "unknown"));
+        if (reply.status != KRWStatusOK) {
+            RCIOWorkerTrace(@"op_fail op=%u seq=%u address=0x%016llx length=%u status=%d error=%s",
+                            request.operation, request.sequence,
+                            request.address, request.length, reply.status,
+                            krw_last_error().UTF8String ?: "unknown");
+        }
         if (!RCIOTransfer(client, &reply, sizeof(reply), YES)) break;
         if (request.operation == RCDuoWorkerOpClose) break;
     }
     int sessionEnd = krw_kread_bulk_session_end();
     if (sessionEnd != KRWStatusOK) {
+        RCIOWorkerTrace(@"final_read_session_end=%d error=%s",
+                        sessionEnd,
+                        krw_last_error().UTF8String ?: "unknown");
         fprintf(stderr,
             "RC DUO WORKER_IO final_read_session_end=%d error=%s\n",
             sessionEnd, krw_last_error().UTF8String ?: "unknown");
     }
     if (usedCarrier && !terminalScript) {
         int drain = krw_transport_quiesce(180000);
+        RCIOWorkerTrace(@"final_quiesce=%d", drain);
         fprintf(stderr, "RC DUO WORKER_IO final_quiesce=%d\n", drain);
     }
     close(client);
+    RCIOWorkerTrace(@"server exit");
 }

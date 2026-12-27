@@ -1,0 +1,82 @@
+{
+  "addresses": {
+    "bulk_read_ack_control_base": "0xfffffe000b7e0150",
+    "bulk_read_ack_data_base": "0xfffffe000b8e11d0",
+    "bulk_read_ack_count": 12,
+    "bulk_read_ack_flavor": 5,
+    "bulk_read_control_base": "0xfffffe000b7e0218",
+    "bulk_read_count": 4,
+    "bulk_read_data_base": "0xfffffe000b8e12cc",
+    "bulk_read_flavor": 3,
+    "host_vm_info64_control_base": "0xfffffe000b7e0128",
+    "host_vm_info64_data_base": "0xfffffe000b8e1030",
+    "host_vm_info64_size": "0x1a0",
+    "image_size": "0x4a88000",
+    "scratch_base": "0xfffffe000ba91000",
+    "scratch_size": "0x3000",
+    "static_kernel_base": "0xfffffe000700c000",
+    "text_exec_base": "0xfffffe000ac08000",
+    "text_exec_probe_size": "0x100000",
+    "trace_ring_base": "0xfffffe000ba4ddf0",
+    "trace_ring_counter": "0xfffffe000ba65df0"
+  },
+  "ane_interface": "com.apple.driver.AppleH16ANEInterface",
+  "build": "24B119",
+  "evidence": {
+    "board": "V57AP",
+    "exact_bind_vector_offset": "0x160",
+    "hwx_cpu_subtype": 10,
+    "kernel_uuid": "36036AF2-C2EE-37C5-9ADB-E0EB80635D28",
+    "read_post_object_link_offset": "0x0",
+    "read_sink_planes": [
+      235,
+      236
+    ],
+    "templates": {
+      "read": "read_template",
+      "write": "write_max_template",
+      "exact_write": "write_exact6_template",
+      "zero": "zero_template"
+    },
+    "write_sink_planes": [
+      91,
+      92
+    ],
+    "zero_map_count": 1
+  },
+  "kernel_sha256": "0046b5a3fd54e79640a5afdce942e16530f5883b8d11399dbac5c27fb4ed5ac9",
+  "machine": "iPhone18,3",
+  "runtime_validated": true,
+  "runtime_validation": {
+    "bulk_probe": "KRW_API BULK_PROBE PASS",
+    "bulk_probe_line": "KBULK PROBE PASS magic=0xfeedfacf repeated=1 qword_write=1 qword_restore=1 buffer_write=1 buffer_restore=1 begin_ms=929 first_read_ms=72 next_read_ms=2 repeat_read_ms=0 qword_ms=71 buffer_ms=468 end_ms=60 total_ms=1607",
+    "bulk_session": {
+      "ack_restored": true,
+      "controls_rearmed": true,
+      "pointer_restored": true,
+      "windows": 38
+    },
+    "capabilities": "0xfef",
+    "date": "2026-12-26",
+    "evidence_sha256": {
+      "bulk_probe": "6727446cc2bef3a1deddb5e00c27d3316da9f147184334a3d63527f31c17a443",
+      "standard_probe": "ff82acdb4cb8610ba40e4186dd10a1974736812c556eadf1a86808852c720042"
+    },
+    "kaslr": {
+      "base": "0xfffffe0044a9c000",
+      "slide": "0x000000003da90000",
+      "status": "PASS"
+    },
+    "proof": "KRW_API PROBE PASS",
+    "proof_total_ms": 138418,
+    "standard_probe_metrics_ms": {
+      "clean_write": 325,
+      "kread": 18189,
+      "kwrite": 138409,
+      "total": 138418
+    }
+  },
+  "schema": 1,
+  "status": "runtime-validated",
+  "templates_validated": true
+}

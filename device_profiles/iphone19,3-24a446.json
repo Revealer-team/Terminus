@@ -1,0 +1,206 @@
+{
+  "addresses": {
+    "bulk_read_ack_control_base": "0xfffffe000b6f8150",
+    "bulk_read_ack_data_base": "0xfffffe000b7f91d0",
+    "bulk_read_control_base": "0xfffffe000b6f8218",
+    "bulk_read_data_base": "0xfffffe000b7f92cc",
+    "host_vm_info64_control_base": "0xfffffe000b6f8128",
+    "host_vm_info64_data_base": "0xfffffe000b7f9030",
+    "host_vm_info64_size": "0x1a0",
+    "image_size": "0x4998000",
+    "scratch_base": "0xfffffe000b9a1000",
+    "scratch_size": "0x3000",
+    "static_kernel_base": "0xfffffe000700c000",
+    "text_exec_base": "0xfffffe000ab2c000",
+    "text_exec_probe_size": "0x100000",
+    "trace_ring_base": "0xfffffe000b95d458",
+    "trace_ring_counter": "0xfffffe000b975458"
+  },
+  "ane_interface": "com.apple.driver.AppleH16ANEInterface",
+  "build": "24A446",
+  "derivation": {
+    "ane_device_properties_live": {
+      "ANEDevicePropertyANECPUSubType": 11,
+      "ANEDevicePropertyANEHWBoardSubType": 0,
+      "ANEDevicePropertyANEHWBoardType": 1024,
+      "ANEDevicePropertyANEMinorVersion": 17,
+      "ANEDevicePropertyANEVersion": 272,
+      "ANEDevicePropertyNumANECores": 16,
+      "ANEDevicePropertyTypeANEArchitectureTypeStr": "h19",
+      "source": "IOService entry H11ANE of the paired device while booted on 24A446"
+    },
+    "host_statistics_dispatch": "host_statistics64 selects cache slot 7 for flavor 3 with a count above 3, slot 1 for flavor 4 and slot 2 for flavor 5; the instruction sequence is identical to iPhone19,2/24A446 apart from the table page",
+    "image_identity": {
+      "ane_driver_data": "every __DATA and __DATA_CONST section is identical once chained fixups are resolved (8886 fixup pointers, 2 collection-base offsets and 1 low-32-bit address)",
+      "ane_driver_parser_functions": "the planar consumer (+0x3d5d8), its read caller (+0x3c35c), the immediate caller (+0x52e30) and the PlanarMap helper (+0x542b4) contain no word that is not identical or a PC-relative immediate resolving to the same segment offset",
+      "ane_driver_text": "289246 words identical and 29290 explained by relocation; 19 words differ outside the parser path (references from kext start/stop and power management to the driver's own __DATA callback table, which this kernelcollection lays out 0x50 higher)",
+      "ane_driver_uuid": "3FFCC2AC-544D-3F0F-9A5C-002056697816, identical to iPhone19,2/24A446",
+      "common_fileset_entries": 300,
+      "common_fileset_entries_with_identical_uuid": 300,
+      "entries_compared_with_local_analysis": {
+        "common": 300,
+        "identical_modulo_relocation": 188,
+        "with_device_specific_patches": 112
+      },
+      "kernel": "com.apple.kernel is identical modulo relocation: 2224263 instruction words identical and every differing word is a PC-relative immediate resolving to the same segment offset",
+      "kernel_text_exec": "2224263 words identical and every differing word explained by relocation",
+      "kernel_uuid": "99771081-F0A2-3AA5-A97F-3A3FCEE987C3, identical to iPhone19,2/24A446",
+      "method": "local relocation-normalized comparison, resolving every chained fixup of both collections (plain 36-bit and signed 32-bit kernel room rebases) and every PC-relative immediate",
+      "plane_geometry": "re-derived from the exact image: the consumer saves x26, x19 at +0x200 and +0x238 of its 0x250 frame and the helper saves x24, x19, x29 at +0x174, +0x19c and +0x1a4 of the temporary table base, giving planes 237/238, 251/252, 93/94, 103/104 and 105/106"
+    },
+    "kernelcache_member": "kernelcache.release.v64 (board V64AP), LZFSE payload decoded with compression_decode_buffer",
+    "method": "local analysis of the exact LZFSE-decoded image for the segment, ring, host_statistics64, cache table and scratch fields; relocation-normalized comparison established which binaries the profile rests on",
+    "method_validation": "the same procedure applied to iPhone19,2/24A446 reproduces the shipped iphone19,2-24a446 record exactly, including its kernel_sha256",
+    "relocation_from_iphone19_2_24a446": {
+      "ane_driver_text_exec": "+0xc00",
+      "kernel_base_and_image_size": "static base unchanged; image 0x48000 smaller",
+      "kernel_data_and_prelink_tail": "-0x48000",
+      "kernel_text_exec": "-0x50000"
+    },
+    "scratch_derivation": "final page-aligned 0x3000 bytes of anonymous writable __DATA padding after com.apple.filesystems.tmpfs.__DATA and immediately before __LINKINFO",
+    "scratch_post_analysis": {
+      "entry_segments_overlapping": 0,
+      "instruction_sections_scanned": 608,
+      "nonzero_bytes": 0,
+      "raw_64bit_scalars_into_window": 0,
+      "rebase_targets_into_window": 0,
+      "static_code_references_into_window": 0,
+      "zero_bytes": 12288
+    },
+    "tooling": "local derivation scripts; no IDA database was produced"
+  },
+  "evidence": {
+    "ane_planar_assignment_array_offset": "0x2c",
+    "ane_planar_assignment_store": "0xfffffe0008d4206c",
+    "ane_planar_consumer": "0xfffffe0008d2b248",
+    "ane_planar_consumer_callsite": "0xfffffe0008d2cab0",
+    "ane_planar_consumer_stack_frame_size": "0x250",
+    "ane_planar_context_planes": [
+      251,
+      252
+    ],
+    "ane_planar_helper": "0xfffffe0008d41f24",
+    "ane_planar_immediate_caller": "0xfffffe0008d40aa0",
+    "ane_planar_immediate_stack_frame_size": "0x2b0",
+    "ane_planar_output_stack_offset": "0xd0",
+    "ane_planar_result_planes": [
+      237,
+      238
+    ],
+    "ane_read_context_register": "x19",
+    "ane_read_count_load": "0xfffffe0008d2a494",
+    "ane_read_count_store": "0xfffffe0008d2a49c",
+    "ane_read_envelope_link_offset": "0x2718",
+    "ane_read_gate_branch": "0xfffffe0008d2a4a4",
+    "ane_read_high_store": "0xfffffe0008d2a4ec",
+    "ane_read_low_store": "0xfffffe0008d2a4e4",
+    "ane_read_post_object_link_offset": "0x2710",
+    "ane_read_result_copy": "0xfffffe0008d2a4dc",
+    "ane_read_result_register": "x26",
+    "ane_text_exec_base": "0xfffffe0008cedc70",
+    "ane_zero_store": "0xfffffe0008d2cbe4 (bf0318f8: STUR XZR, [X29,#-0x80])",
+    "bulk_flavor_3_table_index": 7,
+    "bulk_flavor_5_table_index": 2,
+    "graphics_data_base": "0xfffffe000b958a30",
+    "graphics_data_size": "0x1ca48",
+    "host_cache_counts": {
+      "bulk": 4,
+      "host_vm_info64": 104,
+      "read_ack": 12
+    },
+    "host_stats_signature": "0xfffffe000aba9388",
+    "host_stats_variant": "maddpt",
+    "hwx_cpu_subtype": 11,
+    "trace_counter_offset": "0x1ca28",
+    "trace_ring_offset": "0x4a28",
+    "write_max_saved_register": "x24",
+    "write_max_saved_register_offset": "0x270",
+    "write_max_sink_planes": [
+      93,
+      94
+    ],
+    "write_max_umax_store": "0xfffffe0008d2cc98 (080340f969fa40f90865c99a080300f9)",
+    "zero_redirect_planes": [
+      103,
+      104
+    ],
+    "zero_sink_planes": [
+      105,
+      106
+    ]
+  },
+  "firmware": {
+    "ipsw_sha256": "1339cc2ac6a6e90670cd7b7c67f9b4fb95931cdfabdd221d9eb4926cb2c459cc",
+    "ipsw_sha256_source": "x-amz-meta-digest-sha256 of the CDN object; only the BuildManifest and kernelcache members were downloaded",
+    "ipsw_url": "https://updates.cdn-apple.com/2026FallFCS/71a69d15-1ec8-44c8-9e70-a1beb567b8a8/iPhone19%2C3_27.0.1_24A446_Restore.ipsw"
+  },
+  "kernel_sha256": "57114b5c448518d7f5c41d02925543f9c6c9b12ce6d084f051a8c8fb3b81a6d2",
+  "machine": "iPhone19,3",
+  "runtime_validated": true,
+  "runtime_validation": {
+    "boot": "one boot (2026-12-23 22:58:28 local) for every probe; no reboot between runs and no panic log on the device afterwards",
+    "bulk_probe": "KRW_API BULK_PROBE PASS",
+    "bulk_probe_metrics_ms": {
+      "begin": 4872,
+      "buffer_write_restore": 136,
+      "end": 1255,
+      "first_read": 18,
+      "next_read": 8,
+      "qword_write_restore": 19,
+      "repeated_read": 0,
+      "total": 6319
+    },
+    "bulk_session": {
+      "ack_restored": true,
+      "controls_rearmed": true,
+      "pointer_restored": true,
+      "windows": 38
+    },
+    "capabilities": "0xbff",
+    "date": "2026-12-25",
+    "evidence_sha256": {
+      "bulk_load_journal": "8c3525ea9a6852de1f4dce7e737e7cce045c05c9c731f7b8e372ade0a8ba359b",
+      "bulk_probe": "1c172c80d8ba3b66c27cccfc5933f677c718491d50216c9c8e628f0a7bc57065",
+      "standard_load_journal": "959bcea8ca67f2b938aa93a3d33c144337a72060ddfa588578df7f416069d426",
+      "standard_probe": "14b588dce3707ba53404a619dbb1459009e477ed97b7b12afe82e5b8854a9982"
+    },
+    "exact_probe": "H18_EXACT_ONLY PASS target=0xfffffe0044777810 value=0x4141414141414141",
+    "kaslr_only": "KASLR ONLY PASS slide=0x0000000038dd4000 base=0xfffffe003fde0000",
+    "kaslr_v3": {
+      "attempts": 1,
+      "elapsed_ms": 2459,
+      "granularity": "0x4000",
+      "leading_votes": 51,
+      "runner_up_votes": 14,
+      "status": "PASS"
+    },
+    "kernelcache_download": "KASLR KERNELCACHE downloaded 23728025 bytes on the device (board=V64AP); kern.uuid 99771081-F0A2-3AA5-A97F-3A3FCEE987C3",
+    "proof": "KRW_API PROBE PASS",
+    "proof_total_ms": 125426,
+    "remote_call_demo": {
+      "cleanup": "RC DUO CLEANUP target_handler_retained=1 reason=threads-ro-rotated reboot_required=1",
+      "demo_log_sha256": "af9e1e87b7d686ef1824d81fb775b786d9988817d06569bcb41a2621776d0e8d",
+      "elapsed_s": 192,
+      "overlay": "RC DUO CALL overlay=PASS restore=outer-run-loop",
+      "remote_calls": {
+        "invalid": 0,
+        "valid": 57
+      },
+      "result": "RC DUO PASS function=remote-call pid=37 restore=state,fields,task-guard handler=retained replaceable_same_boot=1",
+      "springboard": "same PID before and after; no crash, watchdog or jetsam report"
+    },
+    "runtime_bulk_addresses": {
+      "ack_control": "0xfffffe00444cc150",
+      "ack_data": "0xfffffe00445cd1d0",
+      "bulk_control": "0xfffffe00444cc218",
+      "bulk_data": "0xfffffe00445cd2cc",
+      "primary_pointer_field": "0xfffffe00444cc230",
+      "scratch": "0xfffffe0044775000",
+      "text_exec_probe_read": "0xfffffe0043900400 -> 0x14000a24d503409f"
+    },
+    "zero_probe": "H18_ZERO_ONLY PASS target=0xfffffe0044777dd0 transport=bounded-post-store-reject"
+  },
+  "schema": 1,
+  "status": "runtime-validated",
+  "templates_validated": true
+}

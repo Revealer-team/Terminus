@@ -1,0 +1,104 @@
+{
+  "addresses": {
+    "bulk_read_ack_control_base": "0xfffffff00b708150",
+    "bulk_read_ack_data_base": "0xfffffff00b7f61d0",
+    "bulk_read_control_base": "0xfffffff00b708218",
+    "bulk_read_data_base": "0xfffffff00b7f62cc",
+    "host_vm_info64_control_base": "0xfffffff00b708128",
+    "host_vm_info64_data_base": "0xfffffff00b7f6030",
+    "host_vm_info64_size": "0x1a0",
+    "image_size": "0x4994000",
+    "scratch_base": "0xfffffff00b701000",
+    "scratch_size": "0x3000",
+    "static_kernel_base": "0xfffffff00700c000",
+    "text_exec_base": "0xfffffff00ab48000",
+    "text_exec_probe_size": "0x100000",
+    "trace_ring_base": "0xfffffff00b95ca80",
+    "trace_ring_counter": "0xfffffff00b974a80"
+  },
+  "ane_interface": "com.apple.driver.AppleH16ANEInterface",
+  "ane_interface_sha256": "0635a58c0cade329d26609364db14414317282c97c66acd264bf9111ff3c1c67",
+  "carrier_plan": {
+    "exact_route": "h18_zero_max",
+    "read_template": "read_s9_template",
+    "write_template": "write_max_template",
+    "zero_map_count": 2,
+    "zero_template": "zero_s9_h18"
+  },
+  "build": "24A446",
+  "evidence": {
+    "ane_compatible": "ane,t8132exclave",
+    "ane_planar_assignment_store": "0xfffffff008c75dc8",
+    "ane_planar_consumer": "0xfffffff008c5e910",
+    "ane_planar_consumer_callsite": "0xfffffff008c601c0",
+    "ane_planar_consumer_stack_frame_size": "0x250",
+    "ane_planar_context_planes": [
+      251,
+      252
+    ],
+    "ane_planar_helper": "0xfffffff008c75c80",
+    "ane_planar_immediate_caller": "0xfffffff008c747fc",
+    "ane_planar_immediate_stack_frame_size": "0x2b0",
+    "ane_planar_result_planes": [
+      237,
+      238
+    ],
+    "ane_read_count_load": "0xfffffff008c5da88",
+    "ane_read_count_store": "0xfffffff008c5da90",
+    "ane_read_envelope_link_offset": "0x2718",
+    "ane_read_gate_branch": "0xfffffff008c5da98",
+    "ane_read_high_store": "0xfffffff008c5dae0",
+    "ane_read_low_store": "0xfffffff008c5dad8",
+    "ane_read_post_object_link_offset": "0x2710",
+    "ane_read_result_copy": "0xfffffff008c5dad0",
+    "ane_text_exec_base": "0xfffffff008c1fda0",
+    "ane_type": "0x200",
+    "ane_zero_store": "0xfffffff008c602f4 (f81803bf: STUR XZR, [X29,#-0x80])",
+    "bulk_fixup_base": "0xfffffff007004000 (chained fixup rebase base for host cache table pointers)",
+    "bulk_flavor_3_table_index": 7,
+    "bulk_flavor_5_table_index": 2,
+    "graphics_data_base": "0xfffffff00b958058",
+    "graphics_data_size": "0x1ca48",
+    "host_cache_counts": {
+      "bulk": 4,
+      "host_vm_info64": 104,
+      "read_ack": 12
+    },
+    "host_stats_signature": "0xfffffff00abc39fc",
+    "host_stats_variant": "umull",
+    "hwx_cpu_subtype": 9,
+    "scratch_derivation": "final page-aligned 0x3000 bytes of kernel __KLDDATA after __bss; __bss ends 0xfffffff00b700301 and the RW segment ends 0xfffffff00b704000; no other fileset image maps the range",
+    "scratch_klddata_bss_end": "0xfffffff00b700301",
+    "scratch_klddata_segment_end": "0xfffffff00b704000",
+    "trace_counter_offset": "0x1ca28",
+    "trace_ring_offset": "0x4a28",
+    "write_max_saved_register": "x24",
+    "write_max_saved_register_offset": "0x270",
+    "write_max_sink_planes": [
+      93,
+      94
+    ],
+    "write_max_umax_sequence": "0xfffffff008c6039c (080340f969fa40f91f0109eb0881899af9000308; LDR/LDR/CMP/CSEL/STR unsigned max)",
+    "zero_redirect_planes": [
+      103,
+      104
+    ],
+    "zero_sink_planes": [
+      105,
+      106
+    ],
+    "zero_template_derivation": "zero_h18_template.hwx retargeted at header offset 8 from subtype 11 to 9 (zero_s9_h18.hwx)"
+  },
+  "kernel_sha256": "fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95",
+  "machine": "iPhone17,3",
+  "notes": [
+    "Candidate profile derived offline from the exact 24A446 arm64e.x1 release kernelcache; not yet runtime-validated on hardware or a virtual iPhone.",
+    "DeviceTree node ane has ane-type 0x200 and compatible \"ane,t8132exclave\"; the H16 ANE driver maps this type to HWX subtype 9 (h17).",
+    "The H16 parser's read, write-max and zero caller chain matches the H18 carrier geometry; the read carrier is read_s9_template and the zero carrier is the H18 model retargeted to subtype 9 (zero_s9_h18).",
+    "Bulk read and ack slots were derived from the shared host statistics cache table at 0xfffffff00b708100 and verified by the chained fixup data pointers (+0x1a0 and +0x29c) in the kernelcache; they were not exercised on hardware."
+  ],
+  "runtime_validated": false,
+  "schema": 1,
+  "status": "candidate",
+  "templates_validated": true
+}

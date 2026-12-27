@@ -1,7 +1,27 @@
 #import "krw.h"
 
 #import <UIKit/UIKit.h>
+#import <pthread.h>
 #import <sys/sysctl.h>
+#import <sys/time.h>
+#import <time.h>
+
+static NSString *ProofLogPrefix(void)
+{
+    struct timeval now = {0};
+    gettimeofday(&now, NULL);
+    struct tm local = {0};
+    localtime_r(&now.tv_sec, &local);
+    char stamp[32] = {0};
+    char zone[8] = {0};
+    strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", &local);
+    strftime(zone, sizeof(zone), "%z", &local);
+    uint64_t tid = 0;
+    (void)pthread_threadid_np(NULL, &tid);
+    return [NSString stringWithFormat:@"%s.%03d %s pid=%d tid=0x%llx",
+        stamp, (int)(now.tv_usec / 1000), zone, (int)getpid(),
+        (unsigned long long)tid];
+}
 
 static NSString *SystemValue(const char *name)
 {
@@ -24,6 +44,7 @@ static NSString *SystemValue(const char *name)
 @property(nonatomic) BOOL logFlushPending;
 @property(nonatomic) BOOL running;
 @property(nonatomic) BOOL autoStarted;
+@property(nonatomic, strong) NSFileHandle *proofLog;
 @end
 
 @implementation TerminusViewController
@@ -50,6 +71,12 @@ static NSString *SystemValue(const char *name)
     self.output.alwaysBounceVertical = YES;
     self.output.text = self.headerText;
     self.pendingLogs = [NSMutableArray array];
+    NSString *logPath = [NSHomeDirectory()
+        stringByAppendingPathComponent:@"Documents/TerminusPROOF.log"];
+    [NSFileManager.defaultManager createFileAtPath:logPath contents:nil
+                                         attributes:nil];
+    self.proofLog = [NSFileHandle fileHandleForWritingAtPath:logPath];
+    [self.proofLog seekToEndOfFile];
 
     self.runButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.runButton.translatesAutoresizingMaskIntoConstraints = NO;
@@ -94,6 +121,19 @@ static NSString *SystemValue(const char *name)
 {
     self.output.text = [self.output.text stringByAppendingFormat:@"%@\n", line];
     [self.output scrollRangeToVisible:NSMakeRange(self.output.text.length, 0)];
+    // Mirror the on-screen transcript to stdout so `devicectl device process
+    // launch --console` can capture proof output without reading the screen.
+    fprintf(stdout, "%s\n", line.UTF8String);
+    fflush(stdout);
+    NSString *fileLine = [NSString stringWithFormat:@"[%@] %@",
+        ProofLogPrefix(), line];
+    NSData *data = [[fileLine stringByAppendingString:@"\n"]
+        dataUsingEncoding:NSUTF8StringEncoding];
+    @try {
+        [self.proofLog writeData:data];
+        [self.proofLog synchronizeFile];
+    } @catch (__unused NSException *exception) {
+    }
 }
 
 - (void)flushLogs

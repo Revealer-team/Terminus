@@ -15,7 +15,9 @@ TEMPLATES = {
     "write_exact6_template.hwx": "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
     "zero_template.hwx": "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
     "zero_h12_template.hwx": "f2bd0dbb4838a10763c8ba381cbedc551528b7c7dc40f285e0e1fd6e2fad16dc",
-    "zero_h18_template.hwx": "7c9ee47b56f37cffcf947ef724e1004f4c34dd649633f8d5bd2bf37559bef976",
+    "zero_h18_template.hwx": "c12e9328a4a7a0c16a402ad9a9706ba77c3a480853ebaab8f4db116c8747b83d",
+    "read_s9_template.hwx": "87ded250e2962d0ca0831c8c9eb0a189481e6522b9f509feba7fcc4625a0ad91",
+    "zero_s9_h18.hwx": "f47201b1cd41ebaa054c83a67688a7b49670194b7fd34c2721673653a415dd6f",
 }
 
 
@@ -29,15 +31,42 @@ def main() -> None:
 
     profiles = read(KRW / "target_profile.m")
     for machine, build in (
+        ("iPad14,5", "24A446"),
         ("iPad16,1", "24B156"),
+        ("iPhone12,1", "24B119"),
         ("iPhone12,1", "24B156"),
         ("iPhone12,3", "24B156"),
         ("iPhone12,8", "24B156"),
         ("iPhone12,8", "24A446"),
-        ("iPhone18,4", "24A446"),
+        ("iPhone15,3", "24B156"),
+        ("iPhone18,1", "24A446"),
+        ("iPhone18,2", "24B156"),
+        ("iPhone17,3", "24A446"),
+        ("iPhone17,5", "24A446"),
+        ("iPhone14,3", "24A446"),
+        ("iPhone18,2", "24A446"),
         ("iPhone19,2", "24A446"),
+        ("iPhone18,4", "24A446"),
+        ("iPhone18,4", "24B156"),
         ("iPhone19,4", "24A94425"),
+        ("iPhone19,4", "24B91034"),
+        ("iPhone19,4", "24A94232"),
         ("iPhone19,4", "24C65"),
+        ("iPhone14,7", "24A446"),
+        ("iPhone17,1", "24A446"),
+        ("iPhone15,2", "24B156"),
+        ("iPhone15,2", "24B119"),
+        ("iPhone15,2", "24A446"),
+        ("iPhone19,3", "24A446"),
+        ("iPhone18,1", "24B156"),
+        ("iPhone18,3", "24B119"),
+        ("iPhone18,3", "24B156"),
+        ("iPhone14,2", "24A446"),
+        ("iPhone14,5", "24B156"),
+        ("iPhone14,4", "24B119"),
+        ("iPhone16,1", "24A446"),
+        ("iPhone16,1", "24B156"),
+        ("iPhone16,2", "24A446"),
     ):
         assert f'"{machine}"' in profiles
         assert f'"{build}"' in profiles
@@ -71,11 +100,15 @@ def main() -> None:
     assert "grabkernel.m in Sources" in project
 
     engine = read(KRW / "krw.m")
+    assert '"iphone18,2-24A446-kaslr"' in profiles
     readme = read(ROOT / "readme.md")
+    assert '"iphone18,1-24A446-kaslr"' in profiles
+    assert '"iphone17,3-24A446"' in profiles
     assert "- (BOOL)prefersBulkProof" in engine
     assert "return UsesH12NativeReadCarrier(_profile);" in engine
     assert '#import "kaslr_slide.h"' in engine
     assert "kslide_resolve(" in engine
+    assert "sourceSubtype != 11" in engine
     assert "https://x.com/ecc521" in readme
     assert "ecdsa521" not in readme
     assert "https://github.com/alfiecg24/libgrabkernel2" in readme

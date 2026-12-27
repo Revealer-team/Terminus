@@ -112,7 +112,8 @@ static BOOL KRWNeedsH12CloneTransport(void) {
     // A13 H12 targets need the compiler-clone route: the direct precompiled
     // loader rejects their carrier at program create.
     return ([machine isEqualToString:@"iPhone12,1"] &&
-            [build isEqualToString:@"24B156"]) ||
+            ([build isEqualToString:@"24B119"] ||
+             [build isEqualToString:@"24B156"])) ||
         ([machine isEqualToString:@"iPhone12,3"] &&
          [build isEqualToString:@"24B156"]) ||
         ([machine isEqualToString:@"iPhone12,8"] &&

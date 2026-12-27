@@ -12,18 +12,52 @@ RemoteCall access to and interaction with SpringBoard.
 ## Device support
 
 Support is tied to an exact device and OS build, not an iOS version alone.
-Terminus has been tested on these device/build pairs:
+Terminus registers exact-build profiles for these device/build pairs. The status column records whether the port is runtime-validated, offsets-verified, or a static candidate:
 
-| Device | iOS version | Build |
-| --- | --- | --- |
-| iPad mini (A17 Pro, `iPad16,1`) | 27.2.1 | `24B156` |
-| iPhone 11 (`iPhone12,1`) | 27.2.1 | `24B156` |
-| iPhone 11 Pro (`iPhone12,3`) | 27.2.1 | `24B156` |
-| iPhone SE (2nd generation, `iPhone12,8`) | 27.0.1 | `24A446` |
-| iPhone SE (2nd generation, `iPhone12,8`) | 27.2.1 | `24B156` |
-| iPhone Air (`iPhone18,4`) | 27.0.1 | `24A446` |
-| iPhone 18 Pro (`iPhone19,2`) | 27.0.1 | `24A446` |
-| iPhone Duo (`iPhone19,4`) | 27.1 | `24A94425` |
+| Device | iOS version | Build | Status |
+| --- | --- | --- | --- |
+| iPhone 11 (`iPhone12,1`) | 27.2 | `24B119` | runtime-validated |
+| iPhone 11 (`iPhone12,1`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone 11 Pro (`iPhone12,3`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone SE (2nd generation) (`iPhone12,8`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone SE (2nd generation) (`iPhone12,8`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone 13 Pro (`iPhone14,2`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 13 Pro Max (`iPhone14,3`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 13 mini (`iPhone14,4`) | 27.2 | `24B119` | runtime-validated |
+| iPhone 13 (`iPhone14,5`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone 14 (`iPhone14,7`) | 27.0.1 | `24A446` | candidate |
+| iPhone 14 Pro (`iPhone15,2`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 14 Pro (`iPhone15,2`) | 27.2 | `24B119` | runtime-validated |
+| iPhone 14 Pro (`iPhone15,2`) | 27.2.1 | `24B156` | offsets-verified |
+| iPhone 14 Pro Max (`iPhone15,3`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone 15 Pro (`iPhone16,1`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 15 Pro (`iPhone16,1`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone 15 Pro Max (`iPhone16,2`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 16 Pro (`iPhone17,1`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 16 (`iPhone17,3`) | 27.0.1 | `24A446` | candidate |
+| iPhone 16e (`iPhone17,5`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 17 Pro (`iPhone18,1`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 17 Pro (`iPhone18,1`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone 17 Pro Max (`iPhone18,2`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 17 Pro Max (`iPhone18,2`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone 17 (`iPhone18,3`) | 27.2 | `24B119` | runtime-validated |
+| iPhone 17 (`iPhone18,3`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone Air (`iPhone18,4`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone Air (`iPhone18,4`) | 27.2.1 | `24B156` | runtime-validated |
+| iPhone 18 Pro (`iPhone19,2`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone 18 Pro Max (`iPhone19,3`) | 27.0.1 | `24A446` | runtime-validated |
+| iPhone Duo (`iPhone19,4`) | 27.1 | `24A94232` | runtime-validated |
+| iPhone Duo (`iPhone19,4`) | 27.1 | `24A94425` | offsets-verified |
+| iPhone Duo (`iPhone19,4`) | 27.2.1 | `24B91034` | runtime-validated |
+| iPad mini (A17 Pro) (`iPad16,1`) | 27.2.1 | `24B156` | runtime-validated |
+| iPad Pro 12.9-inch (6th generation) (`iPad14,5`) | 27.0.1 | `24A446` | runtime-validated |
+
+The registry also contains an offsets-verified `iPhone19,4` / `24C65` (iOS 27.3 RC) candidate profile. It is outside the supported 27.0–27.2.1 range because 27.3 fixes the ANE parser issue, so it is not included in the list above.
+
+
+`24A94232` is the factory-preinstalled 27.1 build. It has no public firmware
+asset, so Terminus downloads the `24A94425` kernelcache for KASLR; both builds
+share the same XNU kernel (`xnu-13432.2.10~176`) and `arm64e.x1` layout.
 
 Bringing up a target means deriving its kernel addresses, scratch and copyout
 layout, ANE subtype and plane geometry, then adapting native HWX carriers and
@@ -40,7 +74,6 @@ before ANE initialization.
 The `iPhone19,2` / `24A446` profile is runtime-validated on iPhone 18 Pro. Its
 `arm64e.x1` kernel layout, H18 carrier planes, scratch window, standard kernel
 I/O proof and acknowledged bulk session were all verified on the exact build.
-
 ## ANE parser bug
 
 ANE models describe their inputs and outputs as numbered planes. As of iOS
@@ -101,7 +134,10 @@ closes the sockets, and unlocks and unmaps the page.
 
 `Demo` contains a SpringBoard remote-call demonstration built on
 Terminus. It installs an animated overlay that remains active after Demo exits.
-Reboot before retrying if `Documents/bulk_session.open` survives a run.
+Reboot before retrying if `Documents/bulk_session.open` survives a run. Its
+legacy A13 RemoteCall path supports `iPhone12,8` / `24B156` and
+`iPhone12,1` / `24B119`; the arm64e.x1 path supports `iPhone19,2` / `24A446`
+and `iPhone19,4` / `24A94425`.
 
 ## KASLR slide recovery
 
@@ -124,6 +160,60 @@ The LZFSE disclosure is fixed in iOS 27.3. Terminus's supported 27.0 through
 27.2.1 builds remain in range; a fixed build fails closed after the trigger
 stops returning pages.
 
+
+The `iPhone18,2` / `24B156` profile was tested on iPhone 17 Pro Max for mapped
+kernel I/O and an acknowledged bulk session. A gated local research build used
+its exact-build RemoteCall table for a UI-free `getpid()` call and SpringBoard
+overlay demonstration. See the [bring-up record](docs/IPHONE18_2_24B156.md); RemoteCall
+leaves boot-scoped exception state and requires a full reboot before another
+attempt. The upstream Demo UI is not enabled for this target by this profile.
+
+The `iPhone18,1` / `24A446` profile is runtime-validated on iPhone 17 Pro for
+mapped kernel I/O and the SpringBoard RemoteCall overlay. See the
+[exact-build guide](docs/IPHONE18_1_24A446.md). The current RemoteCall cleanup
+is boot-scoped and requires a full reboot after the demonstration.
+
+The iPhone18,1 research port is installed from source with the tester's own
+Apple Development signing. No universal signed IPA is provided. The guide
+documents Xcode setup, required scheme arguments, installation, launch, and
+cleanup.
+
+The `iPhone19,4` / `24B91034` profile was tested on iPhone Duo for mapped
+kernel I/O with exact restore and the SpringBoard RemoteCall demonstration.
+See the [bring-up record](docs/IPHONE19_4_24B91034.md); RemoteCall leaves
+boot-scoped exception state and requires a full reboot before another
+attempt.
+
+The `iPhone16,2` / `24A446` profile is runtime-validated on iPhone 15 Pro Max.
+It keeps the older 39-bit `0xfffffff...` kernel VA layout and runs the Duo
+RemoteCall path with the x1 24A446 thread offsets shifted by -0x10. RemoteCall
+and the overlay window were verified on the exact build (`getpid` returns 37,
+`overlay=PASS`).
+
+The `iPhone17,5` / `24A446` profile is runtime-validated on iPhone 16e. It uses
+the H17-compiled read carrier, the two-pair H18 zero graph retargeted to
+subtype 9, and composed zero+write-max exact writes. The kernel I/O proof passed
+on the exact build. The Duo RemoteCall path was also verified on the exact
+build: `getpid` returned 37 and the SpringBoard overlay reported `overlay=PASS`.
+
+The `iPhone14,3` / `24A446` profile is runtime-validated on iPhone 13 Pro Max.
+Its H18 carrier planes, trace-ring scratch, standard kernel I/O proof
+(`KRW_API PROBE PASS`) and bulk regression (`KRW_API BULK_PROBE PASS`) were
+verified on the exact build.
+
+The `iPhone17,3` / `24A446` (iPhone 16) profile is included as a static
+candidate derived from the exact IPSW. It uses its own kernel addresses and
+the same A18 H17 carrier plan as the validated iPhone17,5 route, but no
+hardware proof has been recorded for this device yet. See the
+[bring-up record](docs/IPHONE17_3_24A446.md).
+
+The `iPhone18,1` / `24B156` profile was tested on iPhone 17 Pro for mapped
+kernel I/O and an acknowledged bulk session. The Demo app recognizes
+iPhone18,1 / 24B156 and routes it through the modern `RunDuo` path for a
+`getpid()` RemoteCall and a SpringBoard overlay, reusing the existing carriers
+(no new project resource). See the [bring-up record](docs/IPHONE18_1_24B156.md);
+RemoteCall leaves boot-scoped exception state and requires a full reboot before
+another attempt.
 
 ## Credits
 
