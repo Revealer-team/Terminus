@@ -1,6 +1,8 @@
 # Terminus
 
-**Terminus** 是一套基于 Apple 神经网络引擎（ANE）的内核读写原语，支持 iOS 27.0 至 27.2.1。它通过与具体机型及系统构建版本精确绑定的配置（profile）解析 KASLR、准备所需的 ANE 模型，并提供序列化的内核缓冲区 I/O 接口。仓库附带的 demo 演示了如何利用 Terminus 通过 RemoteCall 访问 SpringBoard 并与之交互。iOS 26.x 与 iOS 18.x 不受该漏洞影响。
+**Terminus** 适配iPhone13 Pro (iPhone 14,2)iOS27.0.1 
+Use Deepseek v4 Pro
+
 
 Terminus is an Apple Neural Engine kernel read/write primitive supporting iOS
 27.0 through 27.2.1. It uses exact machine/build profiles to resolve KASLR,
