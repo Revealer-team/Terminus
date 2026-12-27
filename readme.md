@@ -33,7 +33,7 @@ Terminus registers exact-build profiles for these device/build pairs. The status
 | iPhone 15 Pro (`iPhone16,1`) | 27.0.1 | `24A446` | runtime-validated |
 | iPhone 15 Pro (`iPhone16,1`) | 27.2.1 | `24B156` | runtime-validated |
 | iPhone 15 Pro Max (`iPhone16,2`) | 27.0.1 | `24A446` | runtime-validated |
-| iPhone 16 Pro (`iPhone17,1`) | 27.0 | `24A437` | runtime-validated |
+| iPhone 16 Pro (`iPhone17,1`) | 27.0 | `24A437` | runtime-validated (KRW + RemoteCall demo) |
 | iPhone 16 Pro (`iPhone17,1`) | 27.0.1 | `24A446` | runtime-validated |
 | iPhone 16 (`iPhone17,3`) | 27.0.1 | `24A446` | candidate |
 | iPhone 16e (`iPhone17,5`) | 27.0.1 | `24A446` | runtime-validated |

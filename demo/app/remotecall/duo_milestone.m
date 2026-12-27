@@ -92,6 +92,7 @@ static BOOL RCIsOldKernelVALayout(void) {
     return target == KRWDuoRemoteCallTarget24A446H18Phone16 ||
         target == KRWDuoRemoteCallTarget24A446H17Phone17_5 ||
         target == KRWDuoRemoteCallTarget24A446H17Phone17_3 ||
+        target == KRWDuoRemoteCallTarget24A437H17Phone17_1 ||
         target == KRWDuoRemoteCallTarget24A446H18Phone14;
 }
 static uint64_t RCVAMask(void) {
