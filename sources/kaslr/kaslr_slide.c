@@ -19,6 +19,7 @@
  */
 #define _DARWIN_C_SOURCE
 #include <compression.h>
+#include <dispatch/dispatch.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <mach-o/loader.h>
@@ -485,12 +486,61 @@ static double kstack_park(int n)
  * squeeze_hold() runs every groom tick and keeps the hold at that edge. */
 #define SQ_CHUNK (16u << 20)
 #define SQ_APP_MARGIN (384ull << 20)
+#define SQ_RAM_PERCENT 70
+#define SQ_PAST_CRITICAL_MB 640
 static void **sq;
 static volatile int sq_n;
 static int sq_cap;
+static volatile size_t sq_limit;
+static volatile int sq_critical;
+static dispatch_source_t sq_pressure;
 static volatile int sustain_stop;
 static pthread_t sustain_tid;
 static int sustain_live;
+
+static size_t sq_past_critical(void)
+{
+	unsigned mb = SQ_PAST_CRITICAL_MB;
+	const char *e = getenv("KSLIDE_SQ_PAST_MB");
+	if (e && atoi(e) >= 0)
+		mb = (unsigned)atoi(e);
+	return mb / (SQ_CHUNK >> 20);
+}
+
+static size_t sq_ram_limit(void)
+{
+	uint64_t mem = 0;
+	size_t ml = sizeof mem;
+	unsigned pct = SQ_RAM_PERCENT;
+	const char *e = getenv("KSLIDE_SQ_PERCENT");
+	if (e && atoi(e) > 0 && atoi(e) <= 90)
+		pct = (unsigned)atoi(e);
+	if (sysctlbyname("hw.memsize", &mem, &ml, NULL, 0) || !mem)
+		return SIZE_MAX;
+	return (size_t)(mem / 100 * pct / SQ_CHUNK);
+}
+
+static void sq_pressure_start(void)
+{
+	sq_critical = 0;
+	sq_pressure = dispatch_source_create(DISPATCH_SOURCE_TYPE_MEMORYPRESSURE, 0,
+		DISPATCH_MEMORYPRESSURE_NORMAL | DISPATCH_MEMORYPRESSURE_WARN |
+		DISPATCH_MEMORYPRESSURE_CRITICAL,
+		dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0));
+	if (!sq_pressure)
+		return;
+	dispatch_source_t src = sq_pressure;
+	dispatch_source_set_event_handler(src, ^{
+		if ((dispatch_source_get_data(src) & DISPATCH_MEMORYPRESSURE_CRITICAL) &&
+		    !sq_critical) {
+			size_t stop = (size_t)sq_n + sq_past_critical();
+			if (stop < sq_limit)
+				sq_limit = stop;
+			sq_critical = 1;
+		}
+	});
+	dispatch_resume(src);
+}
 
 /* Walking held memory that pageout has compressed pulls it back in, which
  * keeps free pages low without growing the footprint. */
@@ -532,11 +582,15 @@ static size_t squeeze(void)
 	size_t avail = os_proc_available_memory();
 	if (!avail)
 		return 0;
-	sq_cap = (int)(avail / SQ_CHUNK) + 1;
+	sq_limit = sq_ram_limit();
+	sq_pressure_start();
+	size_t max_hold = avail < sq_limit ? avail : sq_limit;
+	sq_cap = (int)(max_hold / SQ_CHUNK) + 1;
 	if (!(sq = calloc((size_t)sq_cap, sizeof *sq)))
 		return 0;
 	uint64_t x = 0x243F6A8885A308D3ull ^ (uint64_t)getpid();
-	while (sq_n < sq_cap && os_proc_available_memory() > SQ_APP_MARGIN + SQ_CHUNK) {
+	while (sq_n < sq_cap && (size_t)sq_n < sq_limit &&
+	       os_proc_available_memory() > SQ_APP_MARGIN + SQ_CHUNK) {
 		uint64_t *p = mmap(NULL, SQ_CHUNK, PROT_READ | PROT_WRITE,
 				   MAP_PRIVATE | MAP_ANON, -1, 0);
 		if (p == MAP_FAILED)
@@ -544,6 +598,9 @@ static size_t squeeze(void)
 		sq_fill(p, x ^ (uint64_t)sq_n << 32);
 		sq[sq_n++] = p;
 	}
+	printf("[*] squeeze: %zu MB held, %zu MB free before jetsam (cap %zu MB)\n",
+	       (size_t)sq_n * (SQ_CHUNK >> 20),
+	       os_proc_available_memory() >> 20, sq_limit * (SQ_CHUNK >> 20));
 	sustain_stop = 0;
 	sustain_live = !pthread_create(&sustain_tid, NULL, sustain_thread, NULL);
 	return (size_t)sq_n * (SQ_CHUNK >> 20);
@@ -558,11 +615,17 @@ static void squeeze_hold(void)
 		return;
 	size_t avail = os_proc_available_memory();
 	if (avail < SQ_APP_MARGIN / 2 && sq_n > 0) {
-		pthread_mutex_lock(&sq_lock);
-		munmap(sq[--sq_n], SQ_CHUNK);
-		sq[sq_n] = NULL;
-		pthread_mutex_unlock(&sq_lock);
-	} else if (avail > SQ_APP_MARGIN + SQ_CHUNK && sq_n < sq_cap) {
+		do {
+			pthread_mutex_lock(&sq_lock);
+			if (sq_n > 0) {
+				munmap(sq[--sq_n], SQ_CHUNK);
+				sq[sq_n] = NULL;
+			}
+			pthread_mutex_unlock(&sq_lock);
+			avail = os_proc_available_memory();
+		} while (sq_n > 0 && avail < SQ_APP_MARGIN / 2);
+	} else if (avail > SQ_APP_MARGIN + SQ_CHUNK && sq_n < sq_cap &&
+		   (size_t)sq_n < sq_limit) {
 		uint64_t *p = mmap(NULL, SQ_CHUNK, PROT_READ | PROT_WRITE,
 				   MAP_PRIVATE | MAP_ANON, -1, 0);
 		if (p != MAP_FAILED) {
@@ -582,6 +645,12 @@ static void squeeze_release(void)
 	if (sustain_live)
 		pthread_join(sustain_tid, NULL);
 	sustain_live = 0;
+	if (sq_pressure) {
+		dispatch_source_cancel(sq_pressure);
+		dispatch_release(sq_pressure);
+		sq_pressure = NULL;
+	}
+	sq_critical = 0;
 	for (int i = 0; i < sq_n; i++)
 		munmap(sq[i], SQ_CHUNK);
 	sq_n = 0;
@@ -821,8 +890,9 @@ static int kslide_main(int argc, char **argv)
 		       (unsigned long long)(mem >> 20), os_proc_available_memory() >> 20);
 	}
 	size_t held = squeeze();
-	printf("[*] groom: %.2fs: %d stacks parked for %.0f ms, %zu MB held\n",
-	       now() - t0, park_n, held_s * 1000, held);
+	printf("[*] groom: %.2fs: %d stacks parked for %.0f ms, %zu MB held%s\n",
+	       now() - t0, park_n, held_s * 1000, held,
+	       sq_critical ? " (critical memory pressure reached)" : "");
 
 	double last = t0, elapsed = 0;
 	uint32_t best = 0, v1 = 0, v2 = 0;
