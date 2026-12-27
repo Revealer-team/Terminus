@@ -3,6 +3,7 @@
 #import "demo_target.h"
 #import "remotecall/duo_milestone.h"
 #import "remotecall/duo_worker_io.h"
+#import "remotecall/preflight.h"
 #import "krw.h"
 #import "rc_compat.h"
 #import "remotecall.h"
@@ -98,6 +99,22 @@ static BOOL RunLegacy(KRWInfo info, void (^report)(DemoPhase))
     return YES;
 }
 
+static BOOL RunIPhone17_3TROPreflight(void (^report)(DemoPhase))
+{
+    report(DemoPhaseFind);
+    KRWRemoteCallObjects objects = {0};
+    NSError *error = nil;
+    BOOL passed = krw_remotecall_preflight(&objects, ^(NSString *line) {
+        DemoLog(line);
+    }, &error);
+    if (!passed) {
+        DemoLog([NSString stringWithFormat:
+            @"iPhone17,3 TRO preflight failed: %@",
+            error.localizedDescription ?: @"unknown error"]);
+    }
+    return passed;
+}
+
 void RemoteCallRun(void (^phase)(DemoPhase))
 {
     void (^report)(DemoPhase) = [phase copy];
@@ -140,9 +157,11 @@ void RemoteCallRun(void (^phase)(DemoPhase))
         DemoLog([NSString stringWithFormat:@"krw ready slide=%#llx base=%#llx",
             info.kernelSlide, info.kernelBase]);
 
+        BOOL h17Preflight = target == RCDemoTargetIPhone17_3_24B156;
         BOOL x1RemoteCall = target == RCDemoTargetDuo24A94425 ||
             target == RCDemoTargetX1Phone24A446;
-        BOOL passed = x1RemoteCall ? RunDuo(report) :
+        BOOL passed = h17Preflight ? RunIPhone17_3TROPreflight(report) :
+            x1RemoteCall ? RunDuo(report) :
             RunLegacy(info, report);
         report(passed ? DemoPhaseDone : DemoPhaseFailed);
     });

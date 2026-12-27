@@ -59,6 +59,7 @@
 		A20000000000000000000010 /* target_profile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = target_profile.h; sourceTree = "<group>"; };
 		A20000000000000000000011 /* target_profile.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = target_profile.m; sourceTree = "<group>"; };
 		A20000000000000000000012 /* offsets_24b156.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = offsets_24b156.h; sourceTree = "<group>"; };
+		A20000000000000000000053 /* offsets_iphone17_3_24b156.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = offsets_iphone17_3_24b156.h; sourceTree = "<group>"; };
 		A20000000000000000000013 /* preflight.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = preflight.h; sourceTree = "<group>"; };
 		A20000000000000000000014 /* preflight.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = preflight.m; sourceTree = "<group>"; };
 		A20000000000000000000015 /* zero_h18_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = zero_h18_template.hwx; sourceTree = "<group>"; };
@@ -235,6 +236,7 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000040 /* offsets_24a94425.h */,
+				A20000000000000000000053 /* offsets_iphone17_3_24b156.h */,
 				A2000000000000000000003C /* duo_milestone.h */,
 				A2000000000000000000003D /* duo_milestone.m */,
 				A2000000000000000000003E /* duo_worker_io.h */,
