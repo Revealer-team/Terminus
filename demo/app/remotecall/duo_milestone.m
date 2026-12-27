@@ -675,7 +675,7 @@ static uint64_t RCPointerForAccess(uint64_t raw) {
     if (RCIsKernelPointer(raw)) return raw;
     uint64_t canonical = RCCanonicalize(raw);
     if (!RCIsKernelPointer(canonical)) return 0;
-    return canonical;
+    return (canonical & ~kDuoTagMask) | (raw & kDuoTagMask);
 }
 
 BOOL RCDuoWorkerIsKernelPointer(uint64_t value) {
