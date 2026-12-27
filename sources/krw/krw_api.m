@@ -2,6 +2,8 @@
 
 #import <mach/mach_time.h>
 
+extern void KRWSetKASLRROnly(BOOL enabled);
+
 static KRWContext *gContext;
 static krw_log_block_t gLogger;
 static NSString *gLastError = @"";
@@ -257,6 +259,10 @@ int krw_init(krw_log_block_t logger) {
     }
 }
 
+void krw_set_kaslr_only(BOOL enabled) {
+    KRWSetKASLRROnly(enabled);
+}
+
 int krw_deinit(void) {
     NSRecursiveLock *lock = GlobalLock();
     [lock lock];
@@ -422,8 +428,14 @@ int krw_kmax64(uint64_t address, uint64_t value) {
             return SetError(KRWStatusNotReady, @"kmax64 before krw_init");
         }
         if ([gContext supportsStableSocketCarrier]) {
-            return SetError(KRWStatusInvalidArgument,
-                @"atomic kmax64 is unavailable after ANE stops");
+            uint64_t old = 0;
+            int readStatus = krw_kreadbuf(address, &old, sizeof(old));
+            if (readStatus != KRWStatusOK) return readStatus;
+            if (value <= old) {
+                gLastError = @"";
+                return KRWStatusOK;
+            }
+            return krw_kwritebuf(address, &value, sizeof(value));
         }
         NSError *error = nil;
         if (![gContext write64MaxAtAddress:address value:value
@@ -634,7 +646,16 @@ KRWInfo krw_info(void) {
     [lock lock];
     @try {
         KRWInfo info = {0};
-        if (!gContext.ready) return info;
+        if (!gContext.ready) {
+            /* KASLR-only returns KRWStatusSlideStaged before KRW setup.
+             * The slide/base are already resolved, so surface them without
+             * claiming any KRW capability. */
+            if (gContext.slide != 0) {
+                info.kernelSlide = gContext.slide;
+                info.kernelBase = gContext.runtimeKernelBase;
+            }
+            return info;
+        }
         info.kernelSlide = gContext.slide;
         info.kernelBase = gContext.runtimeKernelBase;
         info.capabilities = gContext.capabilities;
