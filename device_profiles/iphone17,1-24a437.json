@@ -47,7 +47,7 @@
   },
   "kernel_sha256": "a36b924108b63eefd7cc8fa9e54acc3a07544786d3edb316fbcf3b9fb7426b35",
   "machine": "iPhone17,1",
-  "notes": "Runtime-validated on a physical iPhone 16 Pro (iPhone17,1), iOS 27.0 24A437, 2026-12-27: KASLR slide 0x2faac000 recovered, KRW_API INIT ready capabilities=0xbff, kread64 / kwritebuf / exact write + restore PASS, KRW_API PROBE PASS. Needs a 4096 MB squeeze hold on this 8 GiB device: the 2048 MB default leaves 4.5 GiB available, the pageout scan never runs and 60 s yields 0 frame-chain pages; with Documents/kslide_hold_mb=4096 the slide came back in 1.8 s. The kernelcache must be bundled as kernelcache.iphone17,1-24A437: the in-app libgrabkernel2 download fails on this firmware URL (range request rejected).",
+  "notes": "Runtime-validated on a physical iPhone 16 Pro (iPhone17,1), iOS 27.0 24A437, 2026-12-27: KASLR slide 0x2faac000 recovered, KRW_API INIT ready capabilities=0xbff, kread64 / kwritebuf / exact write + restore PASS, KRW_API PROBE PASS. Needs a 4096 MB squeeze hold on this 8 GiB device: the 2048 MB default leaves 4.5 GiB available, the pageout scan never runs and 60 s yields 0 frame-chain pages; with Documents/kslide_hold_mb=4096 the slide came back in 1.8 s. The kernelcache must be bundled as kernelcache.iphone17,1-24A437: the in-app libgrabkernel2 download fails on this firmware URL (range request rejected). After several consecutive runs the ANE reported 'no ANE resources (transient; retry)' on model load; a device reboot clears it and the next run reaches KRW_API PROBE PASS again (22:56:08, slide 0x2fd18000 this boot).",
   "runtime_validated": true,
   "schema": 1,
   "status": "runtime-validated",
