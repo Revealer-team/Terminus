@@ -7,13 +7,15 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-14
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Select Xcode version
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: |
+          sudo xcode-select -s /Applications/Xcode_15.4.app
+          xcodebuild -version
 
       - name: Build Terminus (Unsigned)
         run: |
@@ -21,12 +23,20 @@ jobs:
             -derivedDataPath /tmp/terminus_build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM=""
+            DEVELOPMENT_TEAM="" \
+            ONLY_ACTIVE_ARCH=NO \
+            -quiet || xcodebuild -project Terminus.xcodeproj -scheme Terminus -configuration Release -sdk iphoneos \
+            -derivedDataPath /tmp/terminus_build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            ONLY_ACTIVE_ARCH=NO
 
       - name: Package IPA
         run: |
           mkdir -p /tmp/terminus_ipa/Payload
-          cp -R /tmp/terminus_build/Build/Products/Release-iphoneos/Demo.app /tmp/terminus_ipa/Payload/
+          # Спробуємо знайти .app незалежно від того, який проект зібрався
+          find /tmp/terminus_build/Build/Products/Release-iphoneos -name "*.app" -type d -exec cp -R {} /tmp/terminus_ipa/Payload/ \;
           cd /tmp/terminus_ipa
           zip -qry Terminus_iPhone13_3_24A446_Unsigned.ipa Payload
           
@@ -35,3 +45,4 @@ jobs:
         with:
           name: Terminus-iPhone13_3-24A446-Unsigned
           path: /tmp/terminus_ipa/Terminus_iPhone13_3_24A446_Unsigned.ipa
+          retention-days: 7
