@@ -17,3 +17,9 @@ typedef NS_ENUM(NSInteger, DemoPhase) {
 /// overlay demo.  Executes on a background queue; the block is called on that
 /// queue and must hop to the main queue itself.
 void RemoteCallRun(void (^phase)(DemoPhase phase));
+
+/// Same as RemoteCallRun(), and additionally restyles SpringBoard's
+/// text-bearing views with the given UIFont PostScript name (nil/empty keeps
+/// the plain overlay demo behaviour).
+void RemoteCallRunWithFont(NSString * _Nullable fontName,
+                           void (^phase)(DemoPhase phase));

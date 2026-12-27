@@ -41,7 +41,7 @@ static void ReportRemoteCallStage(void (^report)(DemoPhase), NSInteger stage)
     }
 }
 
-static BOOL RunDuo(void (^report)(DemoPhase))
+static BOOL RunDuo(NSString *fontName, void (^report)(DemoPhase))
 {
     RCDuoWorkerIOPrepareLocalToken();
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -52,11 +52,21 @@ static BOOL RunDuo(void (^report)(DemoPhase))
     NSError *error = nil;
     BOOL connected = RCDuoWorkerIOConnect(&io, NULL, &error);
     BOOL attached = connected && krw_duo_attach_worker_io(&io, &error);
-    BOOL passed = attached && krw_duo_remote_call(^(NSInteger stage) {
+    void (^onStage)(NSInteger) = ^(NSInteger stage) {
         ReportRemoteCallStage(report, stage);
-    }, ^(NSString *line) {
+    };
+    krw_log_block_t onLog = ^(NSString *line) {
         DemoLog(line);
-    }, &error);
+    };
+    BOOL passed = NO;
+    if (attached) {
+        if (fontName.length) {
+            passed = krw_duo_remote_call_with_font(fontName, onStage, onLog,
+                                                    &error);
+        } else {
+            passed = krw_duo_remote_call(onStage, onLog, &error);
+        }
+    }
 
     if (attached) krw_duo_detach_worker_io();
     if (io.fd >= 0 && !krw_duo_worker_io_quarantined()) {
@@ -70,7 +80,8 @@ static BOOL RunDuo(void (^report)(DemoPhase))
     return passed;
 }
 
-static BOOL RunLegacy(KRWInfo info, void (^report)(DemoPhase))
+static BOOL RunLegacy(KRWInfo info, NSString *fontName,
+                      void (^report)(DemoPhase))
 {
     rc_compat_init(info.kernelSlide);
 
@@ -81,7 +92,7 @@ static BOOL RunLegacy(KRWInfo info, void (^report)(DemoPhase))
         return NO;
     }
 
-    int status = rc_run(^(NSInteger stage) {
+    int status = rc_run_with_font(fontName, ^(NSInteger stage) {
         ReportRemoteCallStage(report, stage);
     });
 
@@ -100,7 +111,13 @@ static BOOL RunLegacy(KRWInfo info, void (^report)(DemoPhase))
 
 void RemoteCallRun(void (^phase)(DemoPhase))
 {
+    RemoteCallRunWithFont(nil, phase);
+}
+
+void RemoteCallRunWithFont(NSString *fontName, void (^phase)(DemoPhase))
+{
     void (^report)(DemoPhase) = [phase copy];
+    NSString *font = [fontName copy];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSString *machine = nil;
         NSString *build = nil;
@@ -142,8 +159,8 @@ void RemoteCallRun(void (^phase)(DemoPhase))
 
         BOOL x1RemoteCall = target == RCDemoTargetDuo24A94425 ||
             target == RCDemoTargetX1Phone24A446;
-        BOOL passed = x1RemoteCall ? RunDuo(report) :
-            RunLegacy(info, report);
+        BOOL passed = x1RemoteCall ? RunDuo(font, report) :
+            RunLegacy(info, font, report);
         report(passed ? DemoPhaseDone : DemoPhaseFailed);
     });
 }

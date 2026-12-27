@@ -8876,6 +8876,248 @@ static BOOL RCDuoRemotePhasePause(
     return YES;
 }
 
+/* --- SpringBoard font pass (Duo) -----------------------------------------
+ *
+ * Mirrors the legacy rc_apply_font_to_springboard() pass: walk the view
+ * hierarchy of SpringBoard's windows through RemoteCall and give every object
+ * that responds to -setFont: a copy of its current font in the chosen
+ * PostScript face.  The point size is carried from -[UIFont pointSize] to
+ * +[UIFont fontWithName:size:] in d0: the exception reply rewrites GPRs only,
+ * so d0 survives as long as no run-loop pause happens between the two calls.
+ * Calls are split into batches and each batch boundary services SpringBoard's
+ * main run loop for the overlay check-in interval. */
+
+enum {
+    RCDuoFontNameMax = 64,
+    RCDuoFontCallsPerPhase = 64,
+    RCDuoFontMaxViews = 128,
+    RCDuoFontMaxDepth = 9,
+    RCDuoFontMaxChildren = 64,
+    RCDuoFontQueueCap = 256,
+};
+
+typedef struct {
+    uint64_t view;
+    int depth;
+} RCDuoFontNode;
+
+static BOOL RCDuoFontReserve(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    uint64_t difftimeFn, uint64_t runLoopFn, uint64_t runLoopMode,
+    int *budget, int calls, int *pauseCount,
+    krw_log_block_t logger, NSError **error) {
+    if (*budget >= calls) {
+        *budget -= calls;
+        return YES;
+    }
+    (*pauseCount)++;
+    NSString *phase = [NSString stringWithFormat:@"font-checkin-%d",
+                       *pauseCount];
+    if (!RCDuoRemotePhasePause(
+            signer, targetThread, targetOriginalOptions, exceptionPort,
+            pending, pendingActive, RCDuoOverlayPhasePauseSeconds,
+            difftimeFn, runLoopFn, runLoopMode, logger, error, phase)) {
+        return NO;
+    }
+    *budget = RCDuoFontCallsPerPhase;
+    if (*budget < calls) return NO;
+    *budget -= calls;
+    return YES;
+}
+
+static BOOL RCDuoFontMessage(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    uint64_t objcMsgSend, uint64_t difftimeFn, uint64_t runLoopFn,
+    uint64_t runLoopMode, int *budget, int *pauseCount,
+    uint64_t receiver, const char *selector, NSUInteger argumentCount,
+    uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t *result,
+    krw_log_block_t logger, NSError **error) {
+    if (!RCDuoFontReserve(
+            signer, targetThread, targetOriginalOptions, exceptionPort,
+            pending, pendingActive, difftimeFn, runLoopFn, runLoopMode,
+            budget, 1, pauseCount, logger, error)) {
+        return NO;
+    }
+    return RCDuoRemoteMessage(
+        signer, targetThread, targetOriginalOptions, exceptionPort,
+        pending, pendingActive, objcMsgSend, receiver, selector,
+        argumentCount, a1, a2, a3, a4, result, logger, error);
+}
+
+static BOOL RCDuoApplyFontToSpringBoard(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    uint64_t objcMsgSend, uint64_t difftimeFn, uint64_t runLoopFn,
+    uint64_t runLoopMode, uint64_t app, uint64_t stringClass,
+    uint64_t fontNameAddress, int *appliedOut,
+    krw_log_block_t logger, NSError **error) {
+#define RCDUO_FONT_SEND(receiver, selector, argc, a1, a2, a3, a4, result) \
+    RCDuoFontMessage(signer, targetThread, targetOriginalOptions, \
+        exceptionPort, pending, pendingActive, objcMsgSend, difftimeFn, \
+        runLoopFn, runLoopMode, &budget, &pauseCount, receiver, selector, \
+        argc, a1, a2, a3, a4, result, logger, error)
+#define RCDUO_FONT_RAW(receiver, selector, argc, a1, a2, a3, a4, result) \
+    RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions, \
+        exceptionPort, pending, pendingActive, objcMsgSend, receiver, \
+        selector, argc, a1, a2, a3, a4, result, logger, error)
+
+    uint64_t fontClass = RCDuoClass(signer, "UIFont");
+    if (!fontClass || !app || !stringClass || !fontNameAddress) {
+        if (error) *error = RCError(165, @"font pass prerequisites missing");
+        return NO;
+    }
+    int budget = RCDuoFontCallsPerPhase;
+    int pauseCount = 0;
+    int scanned = 0, applied = 0;
+    RCDuoFontNode queue[RCDuoFontQueueCap];
+    int head = 0, tail = 0;
+
+    uint64_t nameString = 0, ignored = 0;
+    /* Reserve creation and retain together: the created string is
+     * autoreleased, so a pause between the two calls would let the target's
+     * autorelease pool free it before it can be retained. */
+    if (!RCDuoFontReserve(
+            signer, targetThread, targetOriginalOptions, exceptionPort,
+            pending, pendingActive, difftimeFn, runLoopFn, runLoopMode,
+            &budget, 2, &pauseCount, logger, error)) goto fail;
+    if (!RCDUO_FONT_RAW(stringClass, "stringWithUTF8String:", 1,
+                        fontNameAddress, 0, 0, 0, &nameString) ||
+        !nameString) goto fail;
+    /* Keep the name alive across run-loop pauses (autorelease pools drain). */
+    if (!RCDUO_FONT_RAW(nameString, "retain", 0, 0, 0, 0, 0, &ignored))
+        goto fail;
+
+    /* -windows and -subviews return autoreleased arrays.  Reserve the fetch
+     * and the retain together so no pause can drain the pool in between. */
+    uint64_t windows = 0, windowCount = 0;
+    if (!RCDuoFontReserve(
+            signer, targetThread, targetOriginalOptions, exceptionPort,
+            pending, pendingActive, difftimeFn, runLoopFn, runLoopMode,
+            &budget, 2, &pauseCount, logger, error)) goto fail;
+    if (!RCDUO_FONT_RAW(app, "windows", 0, 0, 0, 0, 0, &windows) ||
+        !windows) goto fail;
+    if (!RCDUO_FONT_RAW(windows, "retain", 0, 0, 0, 0, 0, &ignored))
+        goto fail;
+    if (!RCDUO_FONT_SEND(windows, "count", 0, 0, 0, 0, 0, &windowCount))
+        goto fail;
+    for (uint64_t i = 0; i < windowCount && tail < RCDuoFontQueueCap; i++) {
+        uint64_t window = 0;
+        if (!RCDUO_FONT_SEND(windows, "objectAtIndex:", 1, i, 0, 0, 0,
+                             &window)) goto fail;
+        if (window) {
+            /* Pauses may follow, so keep queued views alive independently of
+             * the window hierarchy and of the autorelease pool. */
+            if (!RCDUO_FONT_SEND(window, "retain", 0, 0, 0, 0, 0,
+                                 &ignored)) goto fail;
+            queue[tail].view = window;
+            queue[tail].depth = 0;
+            tail++;
+        }
+    }
+    if (!RCDUO_FONT_SEND(windows, "release", 0, 0, 0, 0, 0, &ignored))
+        goto fail;
+
+    while (head < tail && scanned < RCDuoFontMaxViews) {
+        RCDuoFontNode node = queue[head++];
+        scanned++;
+        uint64_t responds = 0;
+        if (!RCDUO_FONT_SEND(node.view, "respondsToSelector:", 1,
+                             RCDuoSelector(signer, "setFont:"), 0, 0, 0,
+                             &responds)) goto fail;
+        if ((uint32_t)responds) {
+            /* Reserve font + pointSize + fontWithName:size: + setFont:
+             * together.  No pause may happen between -font and -pointSize
+             * (the font is autoreleased), nor between -pointSize and
+             * +fontWithName:size: (the size lives in d0). */
+            if (!RCDuoFontReserve(
+                    signer, targetThread, targetOriginalOptions,
+                    exceptionPort, pending, pendingActive, difftimeFn,
+                    runLoopFn, runLoopMode, &budget, 4, &pauseCount,
+                    logger, error)) goto fail;
+            uint64_t oldFont = 0;
+            if (!RCDUO_FONT_RAW(node.view, "font", 0, 0, 0, 0, 0, &oldFont))
+                goto fail;
+            if (oldFont) {
+                if (!RCDUO_FONT_RAW(oldFont, "pointSize", 0, 0, 0, 0, 0,
+                                    NULL)) goto fail;
+                uint64_t makeArgs[6] = {
+                    fontClass, RCDuoSelector(signer, "fontWithName:size:"),
+                    nameString, 0, 0, 0,
+                };
+                uint64_t newFont = 0;
+                if (!makeArgs[1] || !RCDuoRemoteDispatch(
+                        signer, targetThread, targetOriginalOptions,
+                        exceptionPort, pending, pendingActive, objcMsgSend,
+                        makeArgs, 3, NULL, 0, &newFont, logger, error,
+                        @"objc:fontWithName:size:")) goto fail;
+                if (newFont) {
+                    if (!RCDUO_FONT_RAW(node.view, "setFont:", 1, newFont, 0,
+                                        0, 0, &ignored)) goto fail;
+                    applied++;
+                }
+            }
+        }
+
+        if (node.depth < RCDuoFontMaxDepth && tail < RCDuoFontQueueCap) {
+            uint64_t subviews = 0;
+            if (!RCDuoFontReserve(
+                    signer, targetThread, targetOriginalOptions,
+                    exceptionPort, pending, pendingActive, difftimeFn,
+                    runLoopFn, runLoopMode, &budget, 2, &pauseCount,
+                    logger, error)) goto fail;
+            if (!RCDUO_FONT_RAW(node.view, "subviews", 0, 0, 0, 0, 0,
+                                &subviews)) goto fail;
+            if (subviews) {
+                if (!RCDUO_FONT_RAW(subviews, "retain", 0, 0, 0, 0, 0,
+                                    &ignored)) goto fail;
+                uint64_t count = 0;
+                if (!RCDUO_FONT_SEND(subviews, "count", 0, 0, 0, 0, 0,
+                                     &count)) goto fail;
+                if (count > RCDuoFontMaxChildren)
+                    count = RCDuoFontMaxChildren;
+                for (uint64_t i = 0; i < count &&
+                     tail < RCDuoFontQueueCap; i++) {
+                    uint64_t child = 0;
+                    if (!RCDUO_FONT_SEND(subviews, "objectAtIndex:", 1, i, 0,
+                                         0, 0, &child)) goto fail;
+                    if (child) {
+                        /* `subviews` is retained, so a pause before this
+                         * retain cannot free the child. */
+                        if (!RCDUO_FONT_SEND(child, "retain", 0, 0, 0, 0, 0,
+                                             &ignored)) goto fail;
+                        queue[tail].view = child;
+                        queue[tail].depth = node.depth + 1;
+                        tail++;
+                    }
+                }
+                if (!RCDUO_FONT_SEND(subviews, "release", 0, 0, 0, 0, 0,
+                                     &ignored)) goto fail;
+            }
+        }
+        if (!RCDUO_FONT_SEND(node.view, "release", 0, 0, 0, 0, 0, &ignored))
+            goto fail;
+    }
+    if (!RCDUO_FONT_SEND(nameString, "release", 0, 0, 0, 0, 0, &ignored))
+        goto fail;
+    RCLog(logger, @"RC DUO FONT applied=%d scanned=%d queued=%d pauses=%d",
+          applied, scanned, tail, pauseCount);
+    if (appliedOut) *appliedOut = applied;
+#undef RCDUO_FONT_SEND
+#undef RCDUO_FONT_RAW
+    return YES;
+
+fail:
+#undef RCDUO_FONT_SEND
+#undef RCDUO_FONT_RAW
+    if (error && !*error) *error = RCError(167, @"Duo font pass failed");
+    return NO;
+}
+
 static BOOL RCDuoEnableNoPtrauthThreadState(
     uint64_t targetThread, uint64_t originalMachineFlagsWord,
     krw_log_block_t logger, NSError **error) {
@@ -8908,6 +9150,7 @@ static BOOL RCDuoRunOverlay(
     RCDuoPACSigner *signer, uint64_t targetThread,
     uint64_t targetOriginalOptions, mach_port_t exceptionPort,
     RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    NSString *fontName,
     void (^progress)(NSInteger), krw_log_block_t logger, NSError **error) {
     uint64_t objcMsgSend = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT,
                                                          "objc_msgSend");
@@ -8983,6 +9226,22 @@ static BOOL RCDuoRunOverlay(
     RC_DUO_APPEND_TEXT(offsetDurationY, "3.2");
     RC_DUO_APPEND_TEXT(offsetStar, "star.fill");
 #undef RC_DUO_APPEND_TEXT
+    /* Optional font PostScript name, planted next to the overlay strings. */
+    size_t offsetFont = 0;
+    BOOL haveFont = NO;
+    if (fontName.length) {
+        const char *fn = fontName.UTF8String;
+        size_t fnLength = fn ? strlen(fn) + 1 : 0;
+        if (fnLength > 1 && fnLength <= RCDuoFontNameMax &&
+            length + fnLength <= sizeof(table)) {
+            offsetFont = length;
+            memcpy(table + length, fn, fnLength);
+            length += fnLength;
+            haveFont = YES;
+        } else {
+            RCLog(logger, @"RC DUO FONT name rejected length=%zu", fnLength);
+        }
+    }
     if (length > sizeof(table)) return NO;
 
     uint64_t result = 0;
@@ -9202,6 +9461,25 @@ static BOOL RCDuoRunOverlay(
             exceptionPort, pending, pendingActive, 1, difftimeFn, runLoopFn,
             runLoopMode, logger, error, @"phase-3-checkin")) return NO;
 
+    if (haveFont) {
+        int appliedFont = 0;
+        if (!RCDuoApplyFontToSpringBoard(
+                signer, targetThread, targetOriginalOptions, exceptionPort,
+                pending, pendingActive, objcMsgSend, difftimeFn, runLoopFn,
+                runLoopMode, app, stringClass, buffer + offsetFont,
+                &appliedFont, logger, error)) return NO;
+        RCLog(logger, @"RC DUO CALL font=%s applied=%d", table + offsetFont,
+              appliedFont);
+        /* Give SpringBoard a fresh watchdog budget before the final commit
+         * block.  The overlay is still hidden, so this run loop is safe even
+         * on 24A446 where only the post-unhide nested loop is rejected. */
+        if (!RCDuoRemotePhasePause(
+                signer, targetThread, targetOriginalOptions, exceptionPort,
+                pending, pendingActive, RCDuoOverlayPhasePauseSeconds,
+                difftimeFn, runLoopFn, runLoopMode, logger, error,
+                @"font-final-checkin")) return NO;
+    }
+
     uint64_t keyBX = 0, keyBY = 0, animationY = 0, number617 = 0;
     if (!RCDuoRemoteMessage(signer, targetThread, targetOriginalOptions,
             exceptionPort, pending, pendingActive, objcMsgSend, stringClass,
@@ -9277,7 +9555,7 @@ static BOOL RCDuoRunOverlay(
     return YES;
 }
 
-static BOOL RCRunDuoRemoteCall(BOOL runOverlay,
+static BOOL RCRunDuoRemoteCall(BOOL runOverlay, NSString *fontName,
                                void (^progress)(NSInteger),
                                pid_t *remotePID, krw_log_block_t logger,
                                NSError **error) {
@@ -9773,7 +10051,7 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay,
     if (runOverlay && validReturnTrap && observedPID == springBoardPID) {
         overlayPassed = RCDuoRunOverlay(
             &pacSigner, targetThread, targetOriginalOptions, exceptionPort,
-            &returnException, &pendingActive, progress, logger,
+            &returnException, &pendingActive, fontName, progress, logger,
             &operationError);
     } else if (runOverlay && !operationError) {
         operationError = RCError(46, [NSString stringWithFormat:
@@ -10032,10 +10310,16 @@ cleanup:
 
 BOOL krw_duo_remotecall_getpid(pid_t *remotePID, krw_log_block_t logger,
                                NSError **error) {
-    return RCRunDuoRemoteCall(NO, nil, remotePID, logger, error);
+    return RCRunDuoRemoteCall(NO, nil, nil, remotePID, logger, error);
 }
 
 BOOL krw_duo_remote_call(void (^progress)(NSInteger),
                          krw_log_block_t logger, NSError **error) {
-    return RCRunDuoRemoteCall(YES, progress, NULL, logger, error);
+    return RCRunDuoRemoteCall(YES, nil, progress, NULL, logger, error);
+}
+
+BOOL krw_duo_remote_call_with_font(NSString *fontName,
+                                   void (^progress)(NSInteger),
+                                   krw_log_block_t logger, NSError **error) {
+    return RCRunDuoRemoteCall(YES, fontName, progress, NULL, logger, error);
 }

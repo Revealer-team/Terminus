@@ -2019,6 +2019,183 @@ static uint64_t rc_msg(rc_session *s, uint64_t recv, const char *sel,
 #define RC_TABLE_MAX     0x140
 #define RC_PHASE_PAUSE_US (12 * 1000 * 1000ULL)
 
+// --- SpringBoard font application -------------------------------------------
+//
+// The chosen font name and the view hierarchy are only reachable through
+// RemoteCall, so the traversal below is split into batches: after
+// RC_FONT_CALLS_PER_PHASE calls the session is stopped, SpringBoard gets
+// RC_PHASE_PAUSE_US to run its main loop and check in with watchdogd, and the
+// session is resumed again.
+//
+// Per-view sizes are preserved without reading any floating-point register:
+// objc_msgSend(-[UIFont pointSize]) leaves the CGFloat in d0, the exception
+// reply rewrites GPRs only, and the next objc_msgSend(+[UIFont
+// fontWithName:size:]) therefore receives the same d0 as its size argument.
+// No pause may happen between those two calls, because resuming the target's
+// run loop clobbers d0.
+
+#define RC_FONT_NAME_MAX        64
+#define RC_FONT_CALLS_PER_PHASE 64
+#define RC_FONT_MAX_VIEWS       128
+#define RC_FONT_MAX_DEPTH       9
+#define RC_FONT_MAX_CHILDREN    64
+#define RC_FONT_QUEUE_CAP       256
+
+typedef struct {
+    uint64_t view;
+    int depth;
+} rc_font_node;
+
+static BOOL rc_font_pause(rc_session *s)
+{
+    NSLog(@"[rc] font: pausing for SpringBoard watchdog checkin");
+    rc_session_stop(s, 8000);
+    usleep(RC_PHASE_PAUSE_US);
+    return rc_session_resume(s);
+}
+
+// Ensures at least `calls` remote calls fit into the current batch.
+static BOOL rc_font_reserve(rc_session *s, int *budget, int calls)
+{
+    if (*budget >= calls) {
+        *budget -= calls;
+        return YES;
+    }
+    if (!rc_font_pause(s)) return NO;
+    *budget = RC_FONT_CALLS_PER_PHASE;
+    if (*budget < calls) return NO;
+    *budget -= calls;
+    return YES;
+}
+
+static BOOL rc_font_send(rc_session *s, int *budget, uint64_t recv,
+                         const char *sel, int nargs, uint64_t a1, uint64_t a2,
+                         uint64_t a3, uint64_t a4, uint64_t *result)
+{
+    if (!rc_font_reserve(s, budget, 1)) return NO;
+    uint64_t r = rc_msg(s, recv, sel, nargs, a1, a2, a3, a4);
+    if (result) *result = r;
+    return YES;
+}
+
+// Applies `fontName` (a PostScript name available to every process through
+// the shared cache) to the text-bearing views of SpringBoard's windows.
+// `nameAddr` is the address, inside SpringBoard, of a NUL-terminated UTF-8
+// copy of the font name.  Returns the number of views updated, or -1 if the
+// remote session failed.
+static int rc_apply_font_to_springboard(rc_session *s, uint64_t app,
+                                        uint64_t strCls, uint64_t nameAddr)
+{
+    uint64_t fontCls = rc_nsclass("UIFont");
+    if (!app || !fontCls || !strCls || !nameAddr) return -1;
+
+    int budget = RC_FONT_CALLS_PER_PHASE;
+    rc_font_node queue[RC_FONT_QUEUE_CAP];
+    int head = 0, tail = 0, scanned = 0, applied = 0;
+
+    // Reserve creation and retain together: the created string is
+    // autoreleased, so a pause between the two calls would let the target's
+    // autorelease pool free it before it can be retained.
+    if (!rc_font_reserve(s, &budget, 2)) return -1;
+    uint64_t nameStr = rc_msg(s, strCls, "stringWithUTF8String:", 1,
+                              nameAddr, 0, 0, 0);
+    if (!nameStr) return -1;
+    // The target's autorelease pool may drain while it services its run loop
+    // during a pause; keep the font name alive until the session ends.
+    uint64_t ignored = rc_msg(s, nameStr, "retain", 0, 0, 0, 0, 0);
+
+    // -windows and -subviews return autoreleased arrays.  Reserve the fetch
+    // and the retain together so no pause can drain the pool in between.
+    uint64_t wins = 0, winCount = 0;
+    if (!rc_font_reserve(s, &budget, 2)) return -1;
+    wins = rc_msg(s, app, "windows", 0, 0, 0, 0, 0);
+    if (!wins) return -1;
+    (void)rc_msg(s, wins, "retain", 0, 0, 0, 0, 0);
+    if (!rc_font_send(s, &budget, wins, "count", 0, 0, 0, 0, 0, &winCount))
+        return -1;
+    for (uint64_t i = 0; i < winCount && tail < RC_FONT_QUEUE_CAP; i++) {
+        uint64_t w = 0;
+        if (!rc_font_send(s, &budget, wins, "objectAtIndex:", 1, i, 0, 0, 0,
+                          &w)) return -1;
+        if (w) {
+            // Pauses may follow, so keep queued views alive independently of
+            // the window hierarchy and of the autorelease pool.
+            if (!rc_font_send(s, &budget, w, "retain", 0, 0, 0, 0, 0,
+                              &ignored)) return -1;
+            queue[tail].view = w;
+            queue[tail].depth = 0;
+            tail++;
+        }
+    }
+    if (!rc_font_send(s, &budget, wins, "release", 0, 0, 0, 0, 0,
+                      &ignored)) return -1;
+
+    while (head < tail && scanned < RC_FONT_MAX_VIEWS) {
+        rc_font_node node = queue[head++];
+        scanned++;
+
+        uint64_t responds = 0;
+        if (!rc_font_send(s, &budget, node.view, "respondsToSelector:", 1,
+                          rc_sell("setFont:"), 0, 0, 0, &responds)) return -1;
+        if ((uint32_t)responds) {
+            // Reserve font + pointSize + fontWithName:size: + setFont:
+            // together.  No pause may happen between -font and -pointSize
+            // (the font is autoreleased), nor between -pointSize and
+            // +fontWithName:size: (the size lives in d0).
+            if (!rc_font_reserve(s, &budget, 4)) return -1;
+            uint64_t oldFont = rc_msg(s, node.view, "font", 0, 0, 0, 0, 0);
+            if (oldFont) {
+                (void)rc_msg(s, oldFont, "pointSize", 0, 0, 0, 0, 0);
+                uint64_t newFont = rc_session_call(s, g_rcMsgSend,
+                    (uint64_t[]){ fontCls, rc_sell("fontWithName:size:"),
+                                  nameStr }, 3, 8000);
+                if (newFont) {
+                    (void)rc_msg(s, node.view, "setFont:", 1, newFont, 0, 0,
+                                 0, 0);
+                    applied++;
+                }
+            }
+        }
+
+        if (node.depth < RC_FONT_MAX_DEPTH && tail < RC_FONT_QUEUE_CAP) {
+            uint64_t subs = 0;
+            if (!rc_font_reserve(s, &budget, 2)) return -1;
+            subs = rc_msg(s, node.view, "subviews", 0, 0, 0, 0, 0);
+            if (subs) {
+                (void)rc_msg(s, subs, "retain", 0, 0, 0, 0, 0);
+                uint64_t count = 0;
+                if (!rc_font_send(s, &budget, subs, "count", 0, 0, 0, 0, 0,
+                                  &count)) return -1;
+                if (count > RC_FONT_MAX_CHILDREN) count = RC_FONT_MAX_CHILDREN;
+                for (uint64_t i = 0; i < count &&
+                     tail < RC_FONT_QUEUE_CAP; i++) {
+                    uint64_t child = 0;
+                    if (!rc_font_send(s, &budget, subs, "objectAtIndex:", 1,
+                                      i, 0, 0, 0, &child)) return -1;
+                    if (child) {
+                        // `subs` is retained, so a pause before this retain
+                        // cannot free the child.
+                        if (!rc_font_send(s, &budget, child, "retain", 0, 0,
+                                          0, 0, 0, &ignored)) return -1;
+                        queue[tail].view = child;
+                        queue[tail].depth = node.depth + 1;
+                        tail++;
+                    }
+                }
+                if (!rc_font_send(s, &budget, subs, "release", 0, 0, 0, 0, 0,
+                                  &ignored)) return -1;
+            }
+        }
+        if (!rc_font_send(s, &budget, node.view, "release", 0, 0, 0, 0, 0,
+                          &ignored)) return -1;
+    }
+    (void)rc_font_send(s, &budget, nameStr, "release", 0, 0, 0, 0, 0,
+                       &ignored);
+    NSLog(@"[rc] font: applied=%d scanned=%d queued=%d", applied, scanned,
+          tail);
+    return applied;
+}
+
 // kern.bootsessionuuid is withheld from third-party apps on this build, so the
 // cache boot key uses the exact kern.boottime tuple instead.
 static NSString *rc_boot_uuid(void)
@@ -2102,10 +2279,10 @@ static void rc_store_sb_proc(uint64_t proc, int32_t pid)
     [cache writeToFile:rc_sb_cache_path() atomically:YES];
 }
 
-int rc_run(void (^progress)(NSInteger stage))
+int rc_run_with_font(NSString *fontName, void (^progress)(NSInteger stage))
 {
     int ok = 0;
-    NSLog(@"[rc] demo start");
+    NSLog(@"[rc] demo start font=%@", fontName ?: @"(none)");
     jbinfo_initialize_boot_constants();
     if (progress) progress(0);
 
@@ -2217,6 +2394,23 @@ int rc_run(void (^progress)(NSInteger stage))
     strcpy(table + len, "3.2"); len += sizeof("3.2");
     size_t offStar = len;
     strcpy(table + len, "star.fill"); len += sizeof("star.fill");
+    // Optional font PostScript name, planted next to the overlay strings so
+    // the remote traversal can build an NSString from target memory.
+    size_t offFont = 0;
+    BOOL haveFont = NO;
+    if (fontName.length) {
+        const char *fn = fontName.UTF8String;
+        size_t fnLen = fn ? strlen(fn) + 1 : 0;
+        if (fnLen > 1 && fnLen <= RC_FONT_NAME_MAX &&
+            len + fnLen <= RC_TABLE_MAX) {
+            offFont = len;
+            memcpy(table + len, fn, fnLen);
+            len += fnLen;
+            haveFont = YES;
+        } else {
+            NSLog(@"[rc] demo: font name rejected (len=%zu)", fnLen);
+        }
+    }
     if (len > RC_TABLE_MAX) return -1;
     int spills = (int)((len + RC_SPILL_BYTES - 1) / RC_SPILL_BYTES);
     NSLog(@"[rc] demo: table=%zu bytes spills=%d path=%s", len, spills, path);
@@ -2361,6 +2555,17 @@ int rc_run(void (^progress)(NSInteger stage))
         rc_msg(&s, layer, "addAnimation:forKey:", 2, animY, keyBY, 0, 0);
     }
     rc_msg(&s, win, "setHidden:", 1, 0, 0, 0, 0);
+
+    // ---- font pass: restyle SpringBoard's text-bearing views --------------
+    // Runs as its own batched pass after the overlay is visible; each batch
+    // lets SpringBoard service its run loop so watchdogd stays happy.
+    if (haveFont) {
+        NSLog(@"[rc] demo: applying font %s", table + offFont);
+        int applied = rc_apply_font_to_springboard(&s, app, strCls,
+                                                   buf + offFont);
+        NSLog(@"[rc] demo: font pass done applied=%d", applied);
+        if (applied < 0) goto out;
+    }
     ok = 1;
     NSLog(@"[rc] demo: overlay installed win=%#llx iv=%#llx", win, iv);
 
@@ -2371,4 +2576,9 @@ out:
     }
     NSLog(@"[rc] demo done ok=%d", ok);
     return ok ? 0 : -1;
+}
+
+int rc_run(void (^progress)(NSInteger stage))
+{
+    return rc_run_with_font(nil, progress);
 }

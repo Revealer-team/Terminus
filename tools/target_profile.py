@@ -23,6 +23,13 @@ HOST_STATS_X1_HEAD = 0x2A1703E8  # mov w8, w23
 HOST_STATS_X1_STRIDE = 0x5280050A  # mov w10, #0x28
 HOST_STATS_X1_MADDPT = 0x9B6A2508  # maddpt x8, x8, x10, x9
 
+# Newer arm64e.x1 kernels emit UMADDL instead of MADDPT for the same
+# table-base-plus-stride-times-flavor calculation.  Keep the fixed opcode
+# bits and mask the Rd/Rn/Rm fields so register allocation may vary.
+HOST_STATS_UMADDL_STRIDE = 0x52800509  # mov w9, #0x28
+HOST_STATS_UMADDL_MASK = 0xFFE0FC00
+HOST_STATS_UMADDL_OPCODE = 0x9BA02000  # umaddl x*, w*, w*, x*
+
 
 @dataclass(frozen=True)
 class Segment:
@@ -159,6 +166,23 @@ def find_host_stats(blob: bytes, text: Segment) -> tuple[int, int, int, str]:
             pc - 20, u32(code, offset - 20), u32(code, offset - 16)
         )
         hits.append((pc, cache + 0x28, lock + 8, "maddpt"))
+
+    for offset in range(20, len(code) - 20, 4):
+        if (u32(code, offset + 8) != HOST_STATS_UMADDL_STRIDE or
+                (u32(code, offset + 12) & HOST_STATS_UMADDL_MASK) !=
+                HOST_STATS_UMADDL_OPCODE):
+            continue
+        pc = text.vmaddr + offset
+        try:
+            cache = adrp_add_address(
+                pc, u32(code, offset), u32(code, offset + 4)
+            )
+            lock = adrp_add_address(
+                pc - 20, u32(code, offset - 20), u32(code, offset - 16)
+            )
+        except ValueError:
+            continue
+        hits.append((pc, cache + 0x28, lock + 8, "umaddl"))
 
     if len(hits) != 1:
         raise ValueError(f"HOST_VM_INFO64 signature count is {len(hits)}, expected 1")

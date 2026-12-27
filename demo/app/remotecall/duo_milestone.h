@@ -158,4 +158,13 @@ FOUNDATION_EXPORT BOOL krw_duo_remote_call(
     krw_log_block_t _Nullable logger,
     NSError **error);
 
+/// Same as krw_duo_remote_call(), and additionally restyles SpringBoard's
+/// text-bearing views with the given UIFont PostScript name (e.g.
+/// @"HelveticaNeue"). nil or an empty string behaves like krw_duo_remote_call.
+FOUNDATION_EXPORT BOOL krw_duo_remote_call_with_font(
+    NSString * _Nullable fontName,
+    void (^ _Nullable progress)(NSInteger stage),
+    krw_log_block_t _Nullable logger,
+    NSError **error);
+
 NS_ASSUME_NONNULL_END
