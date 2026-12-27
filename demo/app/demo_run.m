@@ -223,7 +223,9 @@ void RemoteCallRun(void (^phase)(DemoPhase))
             target == RCDemoTargetX1PhoneProMax24A446 ||
             target == RCDemoTargetDuo24B156H18 ||
             target == RCDemoTargetDuo24B156H18_3 ||
-            target == RCDemoTargetX1Phone24A437;
+            target == RCDemoTargetX1Phone24A437 ||
+            target == RCDemoTargetX1PhoneAir24A446 ||
+            target == RCDemoTargetDuo24B156Air;
         BOOL passed = x1RemoteCall ? RunDuo(report) :
             RunLegacy(info, target, report);
         DemoLog([NSString stringWithFormat:

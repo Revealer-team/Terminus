@@ -32,6 +32,7 @@ def main() -> None:
         "iPhone12,8",
         "24B156",
         "iPhone18,2",
+        "iPhone18,4",
         "iPhone17,3",
         "iPhone19,2",
         "24A446",
@@ -73,10 +74,15 @@ def main() -> None:
         assert invariant in duo
     for value in ("0xfffffe000b7c8840", "0xfffffe000b87f948",
                  "0xfffffe000b820940", "0xfffffe000b8d7a28",
-                 "0xfffffff00b790280", "0xfffffff00b834308"):
+                 "0xfffffff00b790280", "0xfffffff00b834308",
+                 "0xfffffe000b7f8840", "0xfffffe000b8af618",
+                 "0xfffffe0007ea5600", "0xfffffe000b84c940",
+                 "0xfffffe000b9037f8", "0xfffffe0007eb1600"):
         assert value in offsets
     assert "KRWDuoRemoteCallTarget24A446H18" in offsets
     assert "KRWDuoRemoteCallTarget24A446H17Phone17_3" in offsets
+    assert "KRWDuoRemoteCallTarget24A446H18Air" in offsets
+    assert "KRWDuoRemoteCallTarget24B156H18Air" in offsets
 
     # iPhone19,3 / 24A446: same XNU as iPhone19,2, kernel __DATA 0x48000 lower
     # and kernel __DATA_CONST 0x4000 lower.

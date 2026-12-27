@@ -83,6 +83,14 @@ RCDemoTarget RCDemoCurrentTarget(NSString **machineOut, NSString **buildOut)
         [build isEqualToString:@"24B156"]) {
         return RCDemoTargetDuo24B156H18_3;
     }
+    if ([machine isEqualToString:@"iPhone18,4"] &&
+        [build isEqualToString:@"24A446"]) {
+        return RCDemoTargetX1PhoneAir24A446;
+    }
+    if ([machine isEqualToString:@"iPhone18,4"] &&
+        [build isEqualToString:@"24B156"]) {
+        return RCDemoTargetDuo24B156Air;
+    }
     if ([machine isEqualToString:@"iPhone14,2"] &&
         [build isEqualToString:@"24A446"]) {
         /* Old 39-bit VA layout, same A15/H11 ANE geometry as iPhone14,3. */
