@@ -52,24 +52,8 @@ static void ReportRemoteCallStage(void (^report)(DemoPhase), NSInteger stage)
     }
 }
 
-static BOOL RunDuo(RCDemoTarget target, void (^report)(DemoPhase))
+static BOOL RunDuo(void (^report)(DemoPhase))
 {
-    if (target == RCDemoTargetIPhone17_3_24B156) {
-        report(DemoPhaseFind);
-        KRWRemoteCallObjects objects = {0};
-        NSError *preflightError = nil;
-        BOOL preflight = krw_remotecall_preflight(&objects, ^(NSString *line) {
-            DemoLog(line);
-        }, &preflightError);
-        if (!preflight) {
-            DemoLog([NSString stringWithFormat:
-                @"iPhone17,3 TRO preflight failed: %@",
-                preflightError.localizedDescription ?: @"unknown error"]);
-            return NO;
-        }
-        DemoLog(@"RC H17 REMOTECALL PREFLIGHT_GATE PASS");
-    }
-
     RCDuoWorkerIOPrepareLocalToken();
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         RCDuoWorkerIOServer();
@@ -170,7 +154,7 @@ void RemoteCallRun(void (^phase)(DemoPhase))
         BOOL x1RemoteCall = target == RCDemoTargetDuo24A94425 ||
             target == RCDemoTargetX1Phone24A446 ||
             target == RCDemoTargetIPhone17_3_24B156;
-        BOOL passed = x1RemoteCall ? RunDuo(target, report) :
+        BOOL passed = x1RemoteCall ? RunDuo(report) :
             RunLegacy(info, report);
         report(passed ? DemoPhaseDone : DemoPhaseFailed);
     });
