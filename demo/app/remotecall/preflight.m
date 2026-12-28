@@ -193,6 +193,7 @@ static BOOL RCPhone17_3TROPreflight(KRWRemoteCallObjects *objects,
     }
     RCLog(logger, @"RC H17 PROC task_base=0x%016llx proc=0x%016llx offset=0x%x",
           selfTask, selfProc, o->proc_task);
+    uint64_t raw = 0;
     if (!RCRead64(selfTask + o->task_map, &raw, error, @"task.map")) {
         return NO;
     }
