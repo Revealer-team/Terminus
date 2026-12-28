@@ -184,13 +184,15 @@ static BOOL RCPhone17_3TROPreflight(KRWRemoteCallObjects *objects,
     if (!RCFindPhone17_3ProcAtHead(allproc, getpid(), &selfProc,
                                    error, logger)) return NO;
 
-    uint64_t raw = 0;
-    if (!RCRead64(selfProc + o->proc_task, &raw, error,
-                  @"proc.task")) return NO;
-    uint64_t selfTask = RCCanonicalize39(raw);
+    /* H17 stores the task object adjacent to proc at this offset.  The
+     * kernel's task_for_pid path forms `proc + 0x768` and passes that address
+     * to the task helpers; it is not a pointer slot to read and decode. */
+    uint64_t selfTask = selfProc + o->proc_task;
     if (!RCIsKernelPointer(selfTask)) {
-        return RCFail(error, 35, @"iPhone17,3 proc.task was invalid");
+        return RCFail(error, 35, @"iPhone17,3 proc.task base was invalid");
     }
+    RCLog(logger, @"RC H17 PROC task_base=0x%016llx proc=0x%016llx offset=0x%x",
+          selfTask, selfProc, o->proc_task);
     if (!RCRead64(selfTask + o->task_map, &raw, error, @"task.map")) {
         return NO;
     }

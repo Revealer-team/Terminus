@@ -19,6 +19,7 @@ typedef struct {
 
     uint32_t proc_list_next;
     uint32_t proc_pid;
+    /* Direct task-base offset used as proc + proc_task, not a pointer slot. */
     uint32_t proc_task;
 
     uint32_t task_map;
