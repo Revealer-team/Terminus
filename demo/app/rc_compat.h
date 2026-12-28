@@ -47,11 +47,18 @@ uint64_t kvtophys(uint64_t va);
 
 uint64_t proc_self(void);
 uint64_t rc_kernproc(void);
-BOOL rc_target_is_24b119(void);
 uint64_t proc_task(uint64_t proc);
 uint64_t task_self(void);
 uint64_t task_get_ipc_port_object(uint64_t task, mach_port_t port);
 uint64_t task_get_ipc_port_kobject(uint64_t task, mach_port_t port);
+
+void RCLogLine(NSString *line);
+void RCResetLog(void);
+
+// Latches the first failed krw read so read-only walks can abort instead of
+// hammering the exhausted ANE carrier and reporting false "not found" entries.
+BOOL rc_krw_read_failed(void);
+void rc_krw_read_failed_reset(void);
 
 void jbinfo_initialize_boot_constants(void);
 void libjailbreak_translation_init(void);
