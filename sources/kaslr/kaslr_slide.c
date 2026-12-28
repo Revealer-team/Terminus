@@ -485,6 +485,7 @@ static double kstack_park(int n)
  * squeeze_hold() runs every groom tick and keeps the hold at that edge. */
 #define SQ_CHUNK (16u << 20)
 #define SQ_APP_MARGIN (384ull << 20)
+#define SQ_EMERGENCY_RELEASE_CHUNKS 16
 static void **sq;
 static volatile int sq_n;
 static int sq_cap;
@@ -558,10 +559,28 @@ static void squeeze_hold(void)
 		return;
 	size_t avail = os_proc_available_memory();
 	if (avail < SQ_APP_MARGIN / 2 && sq_n > 0) {
-		pthread_mutex_lock(&sq_lock);
-		munmap(sq[--sq_n], SQ_CHUNK);
-		sq[sq_n] = NULL;
-		pthread_mutex_unlock(&sq_lock);
+		/* os_proc_available_memory() reports bytes left before iOS can
+		 * terminate this app for memory pressure. Normally the controller
+		 * keeps 384 MiB available. If another process cuts that below
+		 * 192 MiB, releasing only one 16 MiB chunk per 50 ms pass can be too
+		 * slow. Release at most 16 chunks, or 256 MiB, in this pass and
+		 * recheck after each chunk. The bound keeps a delayed accounting
+		 * update from discarding the complete KASLR pressure hold at once. */
+		int released = 0;
+		do {
+			pthread_mutex_lock(&sq_lock);
+			if (sq_n > 0) {
+				munmap(sq[--sq_n], SQ_CHUNK);
+				sq[sq_n] = NULL;
+				released++;
+			}
+			pthread_mutex_unlock(&sq_lock);
+			avail = os_proc_available_memory();
+		} while (avail < SQ_APP_MARGIN / 2 && sq_n > 0 &&
+			 released < SQ_EMERGENCY_RELEASE_CHUNKS);
+		printf("[*] squeeze: released %u MB under memory pressure, "
+		       "%zu MB available\n",
+		       (unsigned)released * (SQ_CHUNK >> 20), avail >> 20);
 	} else if (avail > SQ_APP_MARGIN + SQ_CHUNK && sq_n < sq_cap) {
 		uint64_t *p = mmap(NULL, SQ_CHUNK, PROT_READ | PROT_WRITE,
 				   MAP_PRIVATE | MAP_ANON, -1, 0);
