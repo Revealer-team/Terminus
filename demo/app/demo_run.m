@@ -8,14 +8,22 @@
 #import "rc_compat.h"
 #import "remotecall.h"
 
+NSString * const DemoLogLineNotification = @"DemoLogLineNotification";
+
+static NSString *DemoLogFilePath(void)
+{
+    return [NSHomeDirectory() stringByAppendingPathComponent:
+        @"Documents/Demo.log"];
+}
+
 static void DemoLog(NSString *line)
 {
-    NSLog(@"[Demo] %@", line);
+    NSString *message = line ?: @"";
+    NSLog(@"[Demo] %@", message);
     static NSFileHandle *handle;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        NSString *path = [NSHomeDirectory()
-            stringByAppendingPathComponent:@"Documents/Demo.log"];
+        NSString *path = DemoLogFilePath();
         [NSFileManager.defaultManager createFileAtPath:path
                                               contents:nil
                                             attributes:nil];
@@ -23,12 +31,14 @@ static void DemoLog(NSString *line)
         [handle seekToEndOfFile];
     });
 
-    NSData *data = [[line stringByAppendingString:@"\n"]
+    NSData *data = [[message stringByAppendingString:@"\n"]
         dataUsingEncoding:NSUTF8StringEncoding];
     @try {
         [handle writeData:data];
     } @catch (__unused NSException *exception) {
     }
+    [[NSNotificationCenter defaultCenter]
+        postNotificationName:DemoLogLineNotification object:message];
 }
 
 static void ReportRemoteCallStage(void (^report)(DemoPhase), NSInteger stage)
@@ -42,8 +52,24 @@ static void ReportRemoteCallStage(void (^report)(DemoPhase), NSInteger stage)
     }
 }
 
-static BOOL RunDuo(void (^report)(DemoPhase))
+static BOOL RunDuo(RCDemoTarget target, void (^report)(DemoPhase))
 {
+    if (target == RCDemoTargetIPhone17_3_24B156) {
+        report(DemoPhaseFind);
+        KRWRemoteCallObjects objects = {0};
+        NSError *preflightError = nil;
+        BOOL preflight = krw_remotecall_preflight(&objects, ^(NSString *line) {
+            DemoLog(line);
+        }, &preflightError);
+        if (!preflight) {
+            DemoLog([NSString stringWithFormat:
+                @"iPhone17,3 TRO preflight failed: %@",
+                preflightError.localizedDescription ?: @"unknown error"]);
+            return NO;
+        }
+        DemoLog(@"RC H17 REMOTECALL PREFLIGHT_GATE PASS");
+    }
+
     RCDuoWorkerIOPrepareLocalToken();
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         RCDuoWorkerIOServer();
@@ -99,22 +125,6 @@ static BOOL RunLegacy(KRWInfo info, void (^report)(DemoPhase))
     return YES;
 }
 
-static BOOL RunIPhone17_3TROPreflight(void (^report)(DemoPhase))
-{
-    report(DemoPhaseFind);
-    KRWRemoteCallObjects objects = {0};
-    NSError *error = nil;
-    BOOL passed = krw_remotecall_preflight(&objects, ^(NSString *line) {
-        DemoLog(line);
-    }, &error);
-    if (!passed) {
-        DemoLog([NSString stringWithFormat:
-            @"iPhone17,3 TRO preflight failed: %@",
-            error.localizedDescription ?: @"unknown error"]);
-    }
-    return passed;
-}
-
 void RemoteCallRun(void (^phase)(DemoPhase))
 {
     void (^report)(DemoPhase) = [phase copy];
@@ -157,11 +167,10 @@ void RemoteCallRun(void (^phase)(DemoPhase))
         DemoLog([NSString stringWithFormat:@"krw ready slide=%#llx base=%#llx",
             info.kernelSlide, info.kernelBase]);
 
-        BOOL h17Preflight = target == RCDemoTargetIPhone17_3_24B156;
         BOOL x1RemoteCall = target == RCDemoTargetDuo24A94425 ||
-            target == RCDemoTargetX1Phone24A446;
-        BOOL passed = h17Preflight ? RunIPhone17_3TROPreflight(report) :
-            x1RemoteCall ? RunDuo(report) :
+            target == RCDemoTargetX1Phone24A446 ||
+            target == RCDemoTargetIPhone17_3_24B156;
+        BOOL passed = x1RemoteCall ? RunDuo(target, report) :
             RunLegacy(info, report);
         report(passed ? DemoPhaseDone : DemoPhaseFailed);
     });

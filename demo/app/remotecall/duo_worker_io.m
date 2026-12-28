@@ -678,18 +678,27 @@ void RCDuoWorkerIOClose(RCDuoWorkerIO *io) {
 }
 
 static BOOL RCIOIsKernelPointer(uint64_t value) {
+    uint64_t sign = KRWDuoRemoteCallCurrentTarget() ==
+        KRWDuoRemoteCallTarget24B156H17Phone17_3 ?
+        UINT64_C(0x4000000000) : kDuoWorkerVASign;
     uint64_t normalized = value | kDuoWorkerTagMask;
     return value != 0 &&
         (normalized & UINT64_C(0xfffffc0000000000)) ==
             UINT64_C(0xfffffc0000000000) &&
-        (value & kDuoWorkerVASign) != 0;
+        (value & sign) != 0;
 }
 
 static uint64_t RCIOPointerForAccess(uint64_t raw) {
-    if (RCIOIsKernelPointer(raw)) return raw;
-    uint64_t value = raw & kDuoWorkerVAMask;
-    if (value & kDuoWorkerVASign) value |= ~kDuoWorkerVAMask;
-    return (value & ~kDuoWorkerTagMask) | (raw & kDuoWorkerTagMask);
+    if (!raw) return 0;
+    uint64_t mask = KRWDuoRemoteCallCurrentTarget() ==
+        KRWDuoRemoteCallTarget24B156H17Phone17_3 ?
+        UINT64_C(0x7fffffffff) : kDuoWorkerVAMask;
+    uint64_t sign = KRWDuoRemoteCallCurrentTarget() ==
+        KRWDuoRemoteCallTarget24B156H17Phone17_3 ?
+        UINT64_C(0x4000000000) : kDuoWorkerVASign;
+    uint64_t value = raw & mask;
+    if (value & sign) value |= ~mask;
+    return RCIOIsKernelPointer(value) ? value : 0;
 }
 
 static BOOL RCIOWorkerRead64(uint64_t address, uint64_t *value,

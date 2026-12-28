@@ -77,6 +77,22 @@ static const uint64_t kDuoVASign = 0x20000000000ULL;
 static const uint64_t kDuoTagMask = 0x0f00000000000000ULL;
 static const uint64_t kDuoUserVAMask = 0x7fffffffffULL;
 
+/* H17/24B156 uses the older 39-bit kernel VA layout. The existing Duo
+ * implementation was written for 42-bit targets, so keep canonicalization
+ * target-aware instead of accepting a signed H17 pointer as an address. */
+static BOOL RCIsOldKernelVALayout(void) {
+    return KRWDuoRemoteCallCurrentTarget() ==
+        KRWDuoRemoteCallTarget24B156H17Phone17_3;
+}
+
+static uint64_t RCVAMask(void) {
+    return RCIsOldKernelVALayout() ? 0x7fffffffffULL : kDuoVAMask;
+}
+
+static uint64_t RCVASign(void) {
+    return RCIsOldKernelVALayout() ? 0x4000000000ULL : kDuoVASign;
+}
+
 enum {
     RCASTGuard = 0x1000,
     RCOSReasonGuard = 23,
@@ -603,8 +619,9 @@ static BOOL RCQuiesceTransport(uint32_t timeoutMs, krw_log_block_t logger,
 }
 
 static uint64_t RCCanonicalize(uint64_t value) {
-    value &= kDuoVAMask;
-    if (value & kDuoVASign) value |= ~kDuoVAMask;
+    uint64_t mask = RCVAMask();
+    value &= mask;
+    if (value & RCVASign()) value |= ~mask;
     return value;
 }
 
@@ -612,25 +629,26 @@ static BOOL RCIsKernelPointer(uint64_t value) {
     uint64_t normalized = value | kDuoTagMask;
     return value != 0 &&
         (normalized & 0xfffffc0000000000ULL) == 0xfffffc0000000000ULL &&
-        (value & kDuoVASign) != 0;
+        (value & RCVASign()) != 0;
 }
 
 static uint64_t RCPointerForAccess(uint64_t raw) {
-    if (RCIsKernelPointer(raw)) return raw;
+    if (!raw) return 0;
     uint64_t canonical = RCCanonicalize(raw);
-    return (canonical & ~kDuoTagMask) | (raw & kDuoTagMask);
+    return RCIsKernelPointer(canonical) ? canonical : 0;
 }
 
 static uint64_t RCDecodeSMRPointer(uint64_t raw) {
-    uint64_t value = raw & kDuoVAMask;
-    if ((value & kDuoVASign) == 0) {
+    uint64_t mask = RCVAMask();
+    uint64_t sign = RCVASign();
+    uint64_t value = raw & mask;
+    if ((value & sign) == 0) {
         if (!value) return 0;
-        value = (value & ~0x3fffULL & ~kDuoVASign) | kDuoVASign;
+        value = (value & ~0x3fffULL & ~sign) | sign;
     } else {
         value &= ~0x1fULL;
     }
-    uint64_t canonical = RCCanonicalize(value);
-    return (canonical & ~kDuoTagMask) | (raw & kDuoTagMask);
+    return RCCanonicalize(value);
 }
 
 static BOOL RCReadPointer(uint64_t address, uint64_t *value,
@@ -656,9 +674,39 @@ static uint32_t RCPIDHash(uint32_t pid) {
     return pid;
 }
 
+static BOOL RCResolveProcByAllproc(pid_t wanted, uint64_t slide,
+                                   uint64_t *procOut, NSError **error) {
+    const KRWDuoRemoteCallOffsets *o = &kKRWDuoRemoteCallOffsetsCurrent;
+    uint64_t raw = 0;
+    if (!RCRead64(o->allproc + slide, &raw, error,
+                  @"allproc.lh_first")) return NO;
+    uint64_t proc = RCPointerForAccess(raw);
+    for (unsigned index = 0; index < 4096 && RCIsKernelPointer(proc);
+         ++index) {
+        uint32_t pid = UINT32_MAX;
+        if (!RCRead32(proc + o->proc_pid, &pid, error,
+                      @"allproc proc.p_pid")) return NO;
+        if (pid == (uint32_t)wanted) {
+            *procOut = proc;
+            return YES;
+        }
+        if (!RCRead64(proc + o->proc_list_next, &raw, error,
+                      @"allproc proc.p_list.le_next")) return NO;
+        uint64_t next = RCPointerForAccess(raw);
+        if (!raw || next == proc || !RCIsKernelPointer(next)) break;
+        proc = next;
+    }
+    if (error) *error = RCError(24, [NSString stringWithFormat:
+        @"PID %d was absent from allproc", wanted]);
+    return NO;
+}
+
 static BOOL RCResolveProcByPID(pid_t wanted, uint64_t slide,
                                uint64_t *procOut, NSError **error) {
     const KRWDuoRemoteCallOffsets *o = &kKRWDuoRemoteCallOffsetsCurrent;
+    if (o->pid_hash_descriptor == 0) {
+        return RCResolveProcByAllproc(wanted, slide, procOut, error);
+    }
     static uint64_t cachedSlide;
     static uint64_t cachedDescriptor;
     uint64_t descriptor = 0;
@@ -6109,6 +6157,11 @@ static BOOL RCDisablePlatformTaskPolicy(
     if (wordAddressOut) *wordAddressOut = 0;
     if (originalWordOut) *originalWordOut = 0;
     if (mutatedOut) *mutatedOut = NO;
+
+    if (o->platform_task_policy == 0) {
+        RCLog(logger, @"RC DUO TASK_PORT policy_bypass skipped=unresolved");
+        return YES;
+    }
 
     uint64_t policy = 0;
     NSError *operationError = nil;
