@@ -377,9 +377,9 @@ int krw_kread_bulk_session_begin(void) {
         [gContext recordAPIEvent:[NSString stringWithFormat:
             @"KRW_API bulk_session_begin PASS elapsed_ms=%llu",
             ElapsedMilliseconds(start)]];
-        // From here on the transport runs hot in the pipeline: silence the
-        // per-event formatting so the damaged heap is not asked for strings.
-        [gContext setSuppressLogging:YES];
+        // rc17: keep per-event logging enabled during the bulk session so the
+        // durable logger records KBULK POINTER/ACK/WINDOW lines before any
+        // fault (the previous silent run lost the exact retarget values).
         return KRWStatusOK;
     } @finally {
         [lock unlock];

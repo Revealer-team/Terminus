@@ -1240,6 +1240,50 @@ static BOOL KRWDirectLoadClonedModel(
                 @"END seq=%lu attempts=%lu tag=%@ handle=%llu inputs=%u outputs=%u",
                 (unsigned long)_sequence, (unsigned long)attempts, tag,
                 result.programHandle, result.numInputs, result.numOutputs]);
+            // rc17 experiment: a malformed load that fails after its mapped
+            // store (ANE 53/59, stage 4) still created a program instance
+            // before returning handle 0. Ask ANED to unload the handle-less
+            // model and journal whether that frees ANE capacity; 500 such
+            // loads previously exhausted the carrier on 24B119.
+            //
+            // rc18: DISABLED.  On 24B119 the unload of a rejected model also
+            // targets the same object the load's misplaced stores wrote to;
+            // in the rc17 bulk run the host-statistics pointer field was
+            // found holding 0xffffffe9ffc2f700 (a saved-state/stack-shaped
+            // pointer) immediately after the ACK had confirmed it held the
+            // requested value, and the next flavor-3 copyout faulted on it.
+            // Re-test ANE-capacity reclamation only in isolation, never while
+            // the record pointer is the write target.
+            static const BOOL KRWScrubRejectedModels = NO;
+            BOOL rejectedPostStore =
+                result.programHandle == 0 && !caught && loadError &&
+                [loadError.domain isEqualToString:@"com.apple.appleneuralengine"] &&
+                (loadError.code == 53 || loadError.code == 59 ||
+                 loadError.code == 6);
+            if (KRWScrubRejectedModels && rejectedPostStore &&
+                _unloadSelector &&
+                [_client respondsToSelector:_unloadSelector]) {
+                NSError *scrubError = nil;
+                BOOL scrubbed = NO;
+                uint64_t scrubHandle = UINT64_MAX;
+                @try {
+                    scrubbed = ((BOOL (*)(id, SEL, id, id, unsigned int,
+                                          NSError **))objc_msgSend)(
+                        _client, _unloadSelector, model, options, _qos,
+                        &scrubError);
+                    scrubHandle = ((uint64_t (*)(id, SEL))objc_msgSend)(
+                        model, _handleSelector);
+                } @catch (NSException *exception) {
+                    scrubError = KRWTransportError(29,
+                        [NSString stringWithFormat:
+                            @"rejected-model scrub raised %@",
+                            exception.description ?: @"unknown"]);
+                }
+                KRWAppendLoadJournal([NSString stringWithFormat:
+                    @"SCRUB_REJECT seq=%lu tag=%@ unloaded=%d handle_after=%llu error=%@",
+                    (unsigned long)_sequence, tag, scrubbed, scrubHandle,
+                    KRWErrorChain(scrubError)]);
+            }
             NSArray *loadObjects = @[url, model, options, data];
             if (result.programHandle != 0) {
                 result.unloadTicket = [self scheduleUnloadModel:model
