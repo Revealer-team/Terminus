@@ -272,13 +272,14 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
              * cross-checked against the runtime-validated H17 reference;
              * allproc is from this device's exact kernelcache. */
             offsets.allproc = UINT64_C(0xfffffff00b858380);
-            offsets.pid_hash_descriptor = 0;
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b8fc4e8);
             offsets.platform_task_policy = 0;
             offsets.proc_name = 0x55c;
             offsets.proc_pid_hash_link = 0xa0;
             offsets.proc_task = 0x768;
             offsets.task_threads = 0x50;
             offsets.task_exc_guard = 0x614;
+            offsets.task_shared_region_slide = 0x640;
             offsets.thread_control_port = 0x450;
             offsets.thread_task_threads = 0x408;
             offsets.thread_t_tro = 0x418;
@@ -290,6 +291,8 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets.thread_mach_exc_type = 0x3bc;
             offsets.thread_mach_exc_code = 0x3c0;
             offsets.thread_mach_exc_subcode = 0x3c8;
+            offsets.thread_size = 0x5d0;
+            offsets.thread_zone_element_size = 0x7d0;
         });
         return &offsets;
     }
