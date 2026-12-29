@@ -134,12 +134,9 @@
         return err(@"Server did not return a 200 status code!");
     }
 
-    // Check for range support
-    NSString* range = [response valueForHTTPHeaderField:@"Accept-Ranges"];
-    if (![range isEqualToString:@"bytes"]) {
-        log(@"Server does not support range requests!");
-        return err(@"Server does not support range requests!");
-    }
+    // CDN nodes that front Apple's downloads in some regions omit Accept-Ranges
+    // on HEAD and still serve Range requests. _getBytesInRange requires a 206,
+    // so that response is the real range-support check.
 
     self->_size = response.expectedContentLength;
     if (self->_size == NSURLResponseUnknownLength) {

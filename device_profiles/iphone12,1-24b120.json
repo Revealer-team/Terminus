@@ -1,0 +1,39 @@
+{
+  "alias_of": "24B119",
+  "ane_interface": "com.apple.driver.AppleH11ANEInterface",
+  "build": "24B120",
+  "evidence": {
+    "firmware": {
+      "kernelcache_member": "AssetData/boot/kernelcache.release.iphone12b",
+      "kernelcache_member_sha256": "b3704e210582d113c3f0791ed77376ecf1863fc48dac2e8ca5944add34dcc663",
+      "note": "24B120 is the OTA-only 27.2 build for iPhone12,1 devices updating from 24A391, 24A400, 24A445 or 24A446. Its kernelcache.release.iphone12b member is byte-identical to the 24B119 restore IPSW's.",
+      "ota_url": "https://updates.cdn-apple.com/2026FallFCS/ddc139aa-c8b1-4968-8baf-44dcc4511287/com_apple_MobileAsset_SoftwareUpdate/1e44dee1c47c40e4a1e684f0e22cd65e8fbd39a6.zip"
+    }
+  },
+  "kernel_sha256": "8cc8eccc429aa95397aef0ffe64b226e71b014d84190c1e3f84cf5c270a6e6bc",
+  "machine": "iPhone12,1",
+  "runtime_validated": true,
+  "runtime_validation": {
+    "carrier": "socket",
+    "clean_stop": true,
+    "date": "2026-12-29",
+    "demo": {
+      "layout": "legacy",
+      "proof": "RemoteCall layout=legacy va=39 proc_ro=0x18 task=0x8 threads=0x50 tro=0x408 ast=0x424 ctid=0x4d8 guard=0x5ec ipc=0x310/0x48/0x50 name=0x55c(2); SpringBoard pid=37; [rc] demo: overlay installed; [rc] demo done ok=1; KRW stopped",
+      "result": "overlay installed in SpringBoard through three remote-call phases; Documents/bulk_session.open removed after the run; SpringBoard, backboardd, thermalmonitord, wifid, CommCenter, logd and audiomxd kept their process IDs for the rest of the boot"
+    },
+    "download": {
+      "bytes": 21944301,
+      "image_build": "24B119",
+      "note": "This phone reaches updates.cdn-apple.com through a CDN front whose HEAD response carries no Accept-Ranges header. The range check in third_party/partial rejected that response until it relied on the 206 answer of the first range request; the ranges themselves were served.",
+      "proof": "KASLR kernelcache downloaded (21944301 bytes); KASLR exact-build kernelcache ready; KRW ready: slide=0x000000002f8c0000 base=0xfffffff0368cc000; KRW stopped",
+      "seconds": 6,
+      "source": "https://updates.cdn-apple.com/2026FallFCS/22a2de9b-5ef9-44b7-9ace-62f861167fd8/iPhone12,1_27.2_24B119_Restore.ipsw"
+    },
+    "proof": "KRW ready: slide=0x000000002f8c0000 base=0xfffffff0368cc000; KRW carrier selected: socket; KRW stopped",
+    "target_derivation": "kernel layout derived from the exact kernelcache; KRW target derived: ANE subtype 3 (iPhone12,1/24B120)"
+  },
+  "schema": 1,
+  "status": "runtime-validated",
+  "templates_validated": true
+}

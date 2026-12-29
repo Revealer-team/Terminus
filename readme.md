@@ -19,6 +19,7 @@ separate hardware validation:
 | Device | iOS version | Build |
 | --- | --- | --- |
 | iPad mini (A17 Pro, `iPad16,1`) | 27.2.1 | `24B156` |
+| iPhone 11 (`iPhone12,1`) | 27.2 | `24B120` |
 | iPhone 11 (`iPhone12,1`) | 27.2.1 | `24B156` |
 | iPhone 11 Pro (`iPhone12,3`) | 27.2.1 | `24B156` |
 | iPhone 11 Pro Max (`iPhone12,5`) | 27.2.1 | `24B156` |
@@ -26,6 +27,11 @@ separate hardware validation:
 | iPhone SE (2nd generation, `iPhone12,8`) | 27.2.1 | `24B156` |
 | iPhone 18 Pro (`iPhone19,2`) | 27.0.1 | `24A446` |
 | iPhone Duo (`iPhone19,4`) | 27.1 | `24A94425` |
+
+`24B120` is the OTA-only 27.2 build for an iPhone 11 updating from 27.0.x.
+appledb lists it only with a prerequisite build, so it has no image of its own.
+Its `kernelcache.release.iphone12b` is byte-identical to `24B119`'s, and
+`24B120` reads and downloads the `24B119` image.
 
 The app does not load [device_profiles](device_profiles/). It derives moving
 kernel globals from instructions, Mach-O ownership and chained pointers. It
@@ -95,6 +101,8 @@ verifies that every selected action entry has a zero port.
 An iPhone 18 Pro on `24A446` passed the socket-only `getpid` call twice on one
 boot, then passed the full overlay call. SpringBoard kept the same process ID,
 the handler entries cleared, and no new panic followed the completed runs.
+An iPhone 11 on `24B120` passed the legacy overlay call; SpringBoard kept its
+process ID and the bulk session closed.
 Reboot before retrying if `Documents/bulk_session.open` survives a run.
 
 ## KASLR slide recovery

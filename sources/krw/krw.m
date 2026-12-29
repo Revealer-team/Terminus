@@ -417,8 +417,22 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         URLByAppendingPathComponent:@"krw-slide-cache.plist"];
 }
 
+// The build whose firmware carries this build's kernelcache. iPhone 11 ships
+// iOS 27.2 as 24B119 (IPSW and OTA) and as 24B120, an OTA-only build for
+// devices updating from 27.0.x that appledb lists only with a prerequisite
+// build. Both carry the same kernelcache.release.iphone12b (sha256
+// b3704e210582d113c3f0791ed77376ecf), so 24B120 uses the 24B119 image.
+static NSString *KernelcacheImageBuild(NSString *machine, NSString *build) {
+    if ([machine isEqualToString:@"iPhone12,1"] &&
+        [build isEqualToString:@"24B120"]) {
+        return @"24B119";
+    }
+    return build;
+}
+
 - (NSURL *)kernelcacheCacheURLForMachine:(NSString *)machine
                                     build:(NSString *)build {
+    build = KernelcacheImageBuild(machine, build);
     NSURL *caches = [[[NSFileManager defaultManager]
         URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask]
         firstObject];
@@ -435,6 +449,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
 
 - (NSString *)bundledKernelcachePathForMachine:(NSString *)machine
                                           build:(NSString *)build {
+    build = KernelcacheImageBuild(machine, build);
     NSArray<NSString *> *names = @[
         [NSString stringWithFormat:@"kernelcache.%@-%@", machine, build],
         [NSString stringWithFormat:@"kernelcache.%@-%@",
@@ -451,6 +466,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
 - (BOOL)downloadKernelcacheToURL:(NSURL *)url
                          machine:(NSString *)machine
                            build:(NSString *)build {
+    build = KernelcacheImageBuild(machine, build);
     NSString *board = SysctlString("hw.target");
     if (!board.length) {
         [self emit:@"KASLR kernelcache download unavailable: hw.target is hidden"];
