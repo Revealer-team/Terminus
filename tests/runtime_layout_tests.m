@@ -8,6 +8,7 @@ typedef struct {
     BOOL uses39BitAddresses;
     uint32_t subtype;
     BOOL redirectGeometry;
+    BOOL hybridGeometry;
 } KRWPlanCase;
 
 static void Fail(const KRWPlanCase *test, NSString *step, NSString *reason) {
@@ -36,11 +37,14 @@ static KRWKernelLayout LayoutForCase(const KRWPlanCase *test) {
         .bulkReadAckDataBase = base + 0x330000,
         .aneGeneration = test->subtype <= 6
             ? KRWANEGenerationH11 : KRWANEGenerationH16,
-        .readPostObjectLinkOffset = test->redirectGeometry ? 0x2710 : 0,
+        .readPostObjectLinkOffset = test->hybridGeometry ? 0x2700 :
+            test->redirectGeometry ? 0x2710 : 0,
         .readSinkLowPlane = test->redirectGeometry ? 237 : 235,
         .readSinkHighPlane = test->redirectGeometry ? 238 : 236,
-        .writeLowPlane = test->redirectGeometry ? 93 : 91,
-        .writeHighPlane = test->redirectGeometry ? 94 : 92,
+        .writeLowPlane =
+            test->redirectGeometry || test->hybridGeometry ? 93 : 91,
+        .writeHighPlane =
+            test->redirectGeometry || test->hybridGeometry ? 94 : 92,
     };
     layout.socketPIDHashDescriptor = base + 0x340000;
     layout.socketApertureCountPointer = base + 0x350000;
@@ -83,6 +87,11 @@ static void TestPlan(NSString *resources, const KRWPlanCase *test) {
     }
     if (!target.socketCompatible) {
         Fail(test, @"target", @"socket compatibility is wrong");
+    }
+    if (test->hybridGeometry &&
+        (!target.transientZeroWrite || !target.acceptsCompletedLoad ||
+         target.zeroMapCount != 1)) {
+        Fail(test, @"target", @"hybrid zero plan is wrong");
     }
 
     NSMutableData *read = LoadTemplate(resources, target.readTemplate,
@@ -135,7 +144,7 @@ static void TestPlan(NSString *resources, const KRWPlanCase *test) {
 }
 
 static void TestSharedWrites(NSString *resources) {
-    const KRWPlanCase test = {"shared writes", YES, 3, NO};
+    const KRWPlanCase test = {"shared writes", YES, 3, NO, NO};
     KRWKernelLayout layout = LayoutForCase(&test);
     KRWTarget target = {0};
     if (!KRWTargetConfigure(&layout, test.subtype, &target, nil)) {
@@ -175,22 +184,24 @@ int main(int argc, const char *argv[]) {
         // selected by the runtime planner. No machine or build value enters
         // target selection.
         const KRWPlanCase cases[] = {
-            {"39/3/legacy", YES, 3, NO},
-            {"39/4/legacy", YES, 4, NO},
-            {"39/4/redirect", YES, 4, YES},
-            {"39/5/legacy", YES, 5, NO},
-            {"39/5/redirect", YES, 5, YES},
-            {"39/6/legacy", YES, 6, NO},
-            {"39/6/redirect", YES, 6, YES},
-            {"39/7/legacy", YES, 7, NO},
-            {"39/7/redirect", YES, 7, YES},
-            {"39/9/legacy", YES, 9, NO},
-            {"39/9/redirect", YES, 9, YES},
-            {"42/5/redirect", NO, 5, YES},
-            {"42/10/legacy", NO, 10, NO},
-            {"42/10/redirect", NO, 10, YES},
-            {"42/11/legacy", NO, 11, NO},
-            {"42/11/redirect", NO, 11, YES},
+            {"39/3/legacy", YES, 3, NO, NO},
+            {"39/4/legacy", YES, 4, NO, NO},
+            {"39/4/redirect", YES, 4, YES, NO},
+            {"39/5/legacy", YES, 5, NO, NO},
+            {"39/5/redirect", YES, 5, YES, NO},
+            {"39/6/legacy", YES, 6, NO, NO},
+            {"39/6/redirect", YES, 6, YES, NO},
+            {"39/7/legacy", YES, 7, NO, NO},
+            {"39/7/redirect", YES, 7, YES, NO},
+            {"39/9/legacy", YES, 9, NO, NO},
+            {"39/9/redirect", YES, 9, YES, NO},
+            {"42/5/redirect", NO, 5, YES, NO},
+            {"42/10/legacy", NO, 10, NO, NO},
+            {"42/10/redirect", NO, 10, YES, NO},
+            {"42/11/legacy", NO, 11, NO, NO},
+            {"42/11/redirect", NO, 11, YES, NO},
+            {"42/10/hybrid", NO, 10, NO, YES},
+            {"42/11/hybrid", NO, 11, NO, YES},
         };
         for (NSUInteger index = 0;
              index < sizeof(cases) / sizeof(cases[0]); ++index) {

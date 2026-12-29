@@ -420,7 +420,19 @@ static bool KRWFindFunctionStart(const uint8_t *code, size_t length,
 {
     if (offset >= length || (offset & 3u)) return false;
     for (;;) {
-        if (KRWCodeWord(code, offset) == 0xd503245fu) {
+        const uint32_t word = KRWCodeWord(code, offset);
+        if (word == 0xd503245fu) { /* bti c */
+            *start = offset;
+            return true;
+        }
+        if (word == 0xd503237fu) { /* pacibsp */
+            // Some kernels open functions with pacibsp alone, others with
+            // bti c followed by pacibsp. Branch targets name the first
+            // word either way, so step back over a preceding bti c.
+            if (offset >= 4 &&
+                KRWCodeWord(code, offset - 4) == 0xd503245fu) {
+                offset -= 4;
+            }
             *start = offset;
             return true;
         }
@@ -717,7 +729,11 @@ static bool KRWValidANEGeometry(const KRWKernelLayout *layout)
         (link & 7u) == 0 && layout->readSinkLowPlane == 237 &&
         layout->readSinkHighPlane == 238 &&
         layout->writeLowPlane == 93 && layout->writeHighPlane == 94;
-    return legacy || redirect;
+    const bool hybrid = link >= 0x2600 && link <= 0x2738 &&
+        (link & 7u) == 0 && layout->readSinkLowPlane == 235 &&
+        layout->readSinkHighPlane == 236 &&
+        layout->writeLowPlane == 93 && layout->writeHighPlane == 94;
+    return legacy || redirect || hybrid;
 }
 
 // The exact ANE driver supplies every input. A unique PlanarMap helper leads
@@ -791,8 +807,11 @@ static int KRWFindANEGeometry(const KRWReader *reader,
     size_t helperCall = 0;
     for (size_t offset = immediateCaller;
          offset + 4 <= length; offset += 4) {
+        const uint32_t word = KRWCodeWord(code, offset);
         if (offset != immediateCaller &&
-            KRWCodeWord(code, offset) == 0xd503245fu) break;
+            (word == 0xd503245fu ||
+             (word == 0xd503237fu && offset >= 4 &&
+              KRWCodeWord(code, offset - 4) != 0xd503245fu))) break;
         uint64_t target = 0;
         if (KRWBranchTarget(text->vmaddr + offset,
                             KRWCodeWord(code, offset), &target) &&
@@ -1121,34 +1140,53 @@ static int KRWFindAperture(const KRWReader *reader,
     };
     const uint8_t *code = reader->bytes + text->fileoff;
     size_t length = (size_t)text->filesize;
-    size_t patternSize = sizeof(pattern) / sizeof(pattern[0]);
+    // Some kernels change the tail of this function after the two ADRP
+    // loads that supply the result. Try the full signature first and fall
+    // back to its 12-word prefix only when the full form matches nowhere,
+    // so kernels with the known tail keep the stricter check. Either way
+    // the match must be unique. The first word may be pacibsp instead of
+    // the pattern's bti c.
+    const size_t patternSizes[] = {
+        sizeof(pattern) / sizeof(pattern[0]), 12,
+    };
     size_t matches = 0;
     KRWAperture candidate = {0};
-    for (size_t offset = 0;
-         offset + patternSize * 4 <= length; offset += 4) {
-        bool match = true;
-        for (size_t index = 0; index < patternSize; ++index) {
-            if ((KRWCodeWord(code, offset + index * 4) &
-                 pattern[index].mask) != pattern[index].value) {
-                match = false;
-                break;
+    for (size_t pass = 0;
+         pass < sizeof(patternSizes) / sizeof(patternSizes[0]); ++pass) {
+        const size_t patternSize = patternSizes[pass];
+        matches = 0;
+        candidate = (KRWAperture){0};
+        for (size_t offset = 0;
+             offset + patternSize * 4 <= length; offset += 4) {
+            bool match = true;
+            for (size_t index = 0; index < patternSize; ++index) {
+                if (index == 0 &&
+                    KRWCodeWord(code, offset) == 0xd503237fu) {
+                    continue;
+                }
+                if ((KRWCodeWord(code, offset + index * 4) &
+                     pattern[index].mask) != pattern[index].value) {
+                    match = false;
+                    break;
+                }
             }
+            if (!match) continue;
+            uint64_t pc = text->vmaddr + offset;
+            uint64_t count = 0;
+            uint64_t table = 0;
+            if (!KRWADRPLoad(pc + 5 * 4,
+                             KRWCodeWord(code, offset + 5 * 4),
+                             KRWCodeWord(code, offset + 6 * 4), &count) ||
+                !KRWADRPLoad(pc + 10 * 4,
+                             KRWCodeWord(code, offset + 10 * 4),
+                             KRWCodeWord(code, offset + 11 * 4), &table)) {
+                continue;
+            }
+            ++matches;
+            candidate.countPointer = count;
+            candidate.tablePointer = table;
         }
-        if (!match) continue;
-        uint64_t pc = text->vmaddr + offset;
-        uint64_t count = 0;
-        uint64_t table = 0;
-        if (!KRWADRPLoad(pc + 5 * 4,
-                         KRWCodeWord(code, offset + 5 * 4),
-                         KRWCodeWord(code, offset + 6 * 4), &count) ||
-            !KRWADRPLoad(pc + 10 * 4,
-                         KRWCodeWord(code, offset + 10 * 4),
-                         KRWCodeWord(code, offset + 11 * 4), &table)) {
-            continue;
-        }
-        ++matches;
-        candidate.countPointer = count;
-        candidate.tablePointer = table;
+        if (matches != 0) break;
     }
     if (matches != 1) {
         return KRWFail(reason, reasonSize,
