@@ -192,13 +192,21 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
     const KRWTemplate *zero = &kZeroGeneric;
     switch (hwxCPUSubtype) {
         case 3:
-            if (!legacyGeometry) break;
-            configured.readCarrierKind = KRWReadCarrierNative;
-            configured.transientZeroWrite = YES;
-            configured.zeroMapCount = 1;
-            configured.cloneArchitecture = "h12";
-            read = &kReadH12;
-            zero = &kZeroH12;
+            if (legacyGeometry) {
+                configured.readCarrierKind = KRWReadCarrierNative;
+                configured.transientZeroWrite = YES;
+                configured.zeroMapCount = 1;
+                configured.cloneArchitecture = "h12";
+                read = &kReadH12;
+                zero = &kZeroH12;
+            } else if (redirectGeometry) {
+                // iPhone12,3 on 27.0.1 (24A446) reports subtype 3 with the
+                // redirect plane geometry; use the two-map zero carrier and
+                // generic read graph (same as subtype 4 legacy).
+                configured.transientZeroWrite = YES;
+                configured.zeroMapCount = 2;
+                zero = &kZeroRedirect;
+            }
             break;
         case 4:
             // Later H13 drivers use the legacy stack planes. The generic
