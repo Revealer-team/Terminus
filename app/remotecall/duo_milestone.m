@@ -652,7 +652,7 @@ static BOOL RCDuoRunOverlay(RCDuoAddressSpace* space, uint64_t targetThread, uin
     if (!objcMsgSend || !mallocFn || !setjmpFn || !difftimeFn || !appClass || !windowClass || !imageClass || !imageViewClass || !stringClass || !numberClass || !animationClass)
         return RCFail(error, 164, @"SpringBoard overlay symbols were unavailable");
 
-    NSString* iconPath = [NSBundle.mainBundle pathForResource:@"AppIcon60x60@2x" ofType:@"png"];
+    NSString* iconPath = [NSBundle.mainBundle pathForResource:@"AppIcon76x76@2x~ipad" ofType:@"png"];
     if (!iconPath.length) return RCFail(error, 166, @"Terminus icon is missing from the app bundle");
 
     enum { RCOverlayRegisterCount = 10, RCOverlayChunkSize = RCOverlayRegisterCount * sizeof(uint64_t), RCOverlayStringCapacity = 0x200, RCOverlayBufferSize = 0x400 };
