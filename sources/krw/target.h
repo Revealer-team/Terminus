@@ -53,6 +53,11 @@ typedef struct {
     // Low output plane that overwrites the exact caller's saved procedure.
     uint32_t exactCallerProcedureLowPlane;
     // Non-null selects the compiler-clone transport for this ANE architecture.
+    // The older H12 x24 maximum carrier completes with a live program and a
+    // pinned seven-input/one-output graph instead of a post-store reject.
+    BOOL acceptsCompletedMaximum;
+    // That H12 plan expresses exact writes through its verified zero+max pair.
+    BOOL composesZeroExactWrite;
     const char* _Nullable cloneArchitecture;
     KRWModelTemplate maximumWrite;
     KRWModelTemplate exactWrite;

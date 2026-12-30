@@ -32,6 +32,7 @@ static const KRWModelTemplate kZeroS9 = {"zero_s9_template", 65536, "9c04e4cff00
 // carrier set. A missing pair is unsupported and stops before ANE starts.
 static const KRWCarrierPlan kPlans[] = {
     {.subtype = 3, .redirect = 0, .transientZero = YES, .zeroTemplate = &kZeroH12, .zeroLayout = &krw_zero_h12_layout, .cloneArchitecture = "h12"},
+    {.subtype = 3, .redirect = 1, .transientZero = YES, .zeroTemplate = &kZeroH12, .zeroLayout = &krw_zero_h12_layout, .cloneArchitecture = "h12"},
     {.subtype = 4, .redirect = 0, .transientZero = YES, .zeroTemplate = &kZeroRedirect, .zeroLayout = &krw_zero_redirect_layout, .cloneArchitecture = NULL},
     {.subtype = 4, .redirect = 1, .transientZero = YES, .zeroTemplate = &kZeroRedirect, .zeroLayout = &krw_zero_redirect_layout, .cloneArchitecture = "h13"},
     {.subtype = 5, .redirect = 0, .transientZero = NO, .zeroTemplate = &kZeroRedirect, .zeroLayout = &krw_zero_redirect_layout, .cloneArchitecture = NULL},
@@ -118,6 +119,12 @@ BOOL krw_target_configure(const KRWKernelLayout* layout, uint32_t aneSubtype, KR
         .writeLowPlane = layout->writeLowPlane,
         .writeHighPlane = layout->writeHighPlane,
     };
+    // The legacy H12 x24 maximum carrier completes with a live seven-input/
+    // one-output program; its exact writes go through the zero+max pair.
+    if (aneSubtype == 3 && redirectGeometry) {
+        configured.acceptsCompletedMaximum = YES;
+        configured.composesZeroExactWrite = YES;
+    }
     // Legacy subtype 5 keeps the two-map zero carrier but saves the exact
     // caller procedure at plane 165. Other two-map callers use plane 163.
     configured.exactCallerProcedureLowPlane = configured.zeroMapLayout.pairCount == 2 && !(aneSubtype == 5 && legacyGeometry) ? 163 : 165;
