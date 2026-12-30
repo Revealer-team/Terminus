@@ -26,7 +26,6 @@ static const KRWModelTemplate kZeroGeneric = {"zero_template", 65536, "2b75edc7f
 static const KRWModelTemplate kZeroH12 = {"zero_h12_template", 65536, "f2bd0dbb4838a10763c8ba381cbedc551528b7c7dc40f285e0e1fd6e2fad16dc"};
 static const KRWModelTemplate kZeroRedirect = {"zero_h18_template", 81920, "c12e9328a4a7a0c16a402ad9a9706ba77c3a480853ebaab8f4db116c8747b83d"};
 static const KRWModelTemplate kZeroS6 = {"zero_s6_template", 65536, "033b23a9b4f4d9cca3fd2621b0ffca87e0aa706f16e91f66a9d2d991206ff931"};
-static const KRWModelTemplate kZeroS9 = {"zero_s9_template", 65536, "9c04e4cff00cd8635cbf1cb25544193eb613a52d53461d7d3206fe166ff65cfe"};
 
 // The live ANE subtype and the exact kernel's map geometry select one sealed
 // carrier set. A missing pair is unsupported and stops before ANE starts.
@@ -40,7 +39,7 @@ static const KRWCarrierPlan kPlans[] = {
     {.subtype = 6, .redirect = 1, .transientZero = YES, .zeroTemplate = &kZeroS6, .zeroLayout = &krw_zero_s6_layout, .cloneArchitecture = NULL},
     {.subtype = 7, .redirect = 0, .transientZero = NO, .zeroTemplate = &kZeroGeneric, .zeroLayout = &krw_zero_generic_layout, .cloneArchitecture = NULL},
     {.subtype = 7, .redirect = 1, .transientZero = YES, .zeroTemplate = &kZeroRedirect, .zeroLayout = &krw_zero_redirect_layout, .cloneArchitecture = NULL},
-    {.subtype = 9, .redirect = 0, .transientZero = NO, .zeroTemplate = &kZeroS9, .zeroLayout = &krw_zero_s9_layout, .cloneArchitecture = NULL},
+    {.subtype = 9, .redirect = 0, .transientZero = NO, .zeroTemplate = &kZeroGeneric, .zeroLayout = &krw_zero_generic_layout, .cloneArchitecture = NULL},
     {.subtype = 9, .redirect = 1, .transientZero = YES, .zeroTemplate = &kZeroRedirect, .zeroLayout = &krw_zero_redirect_layout, .cloneArchitecture = NULL},
     {.subtype = 10, .redirect = 0, .transientZero = NO, .zeroTemplate = &kZeroGeneric, .zeroLayout = &krw_zero_generic_layout, .cloneArchitecture = NULL},
     {.subtype = 10, .redirect = 1, .transientZero = YES, .zeroTemplate = &kZeroRedirect, .zeroLayout = &krw_zero_redirect_layout, .cloneArchitecture = NULL},
