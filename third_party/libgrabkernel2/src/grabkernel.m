@@ -307,6 +307,12 @@ static NSURL* FirmwareURL(NSString* build, NSString* machine, NSError** error) {
         BOOL apple = [url.host isEqualToString:@"apple.com"] || [url.host hasSuffix:@".apple.com"] || [url.host isEqualToString:@"cdn-apple.com"] || [url.host hasSuffix:@".cdn-apple.com"];
         if ([url.scheme isEqualToString:@"https"] && apple) return url;
     }
+    // Apple seed builds are not always listed by ipsw.me. Use the verified
+    // Apple CDN restore image for the iPhone14,6 27.0 beta build so the exact
+    // kernelcache can still be fetched by build and board.
+    if ([build isEqualToString:@"24A5408d"] && [machine isEqualToString:@"iPhone14,6"]) {
+        return [NSURL URLWithString:@"https://updates.cdn-apple.com/2026SpringSeed/fullrestores/140-92459/6444A93D-E6D3-4CE6-9CE0-28351392015F/iPhone14,6_27.0_24A5408d_Restore.ipsw"];
+    }
     return nil;
 }
 
