@@ -24,6 +24,7 @@ Supported rows are grouped by build:
 - `24A446`: iPad14,5; iPhone12,8; iPhone13,1/3/4; iPhone14,2/3/7;
   iPhone15,2/4; iPhone16,1/2; iPhone17,1/3/5; iPhone18,1/2/4;
   iPhone19,2/3
+- `24A5408d`: iPhone14,6
 - `24A94232` and `24A94425`: iPhone19,4
 - `24B119`: iPhone12,1; iPhone14,4; iPhone15,2; iPhone18,3
 - `24B156`: iPad16,1; iPad17,1; iPhone12,1/3/5/8; iPhone14,5;
