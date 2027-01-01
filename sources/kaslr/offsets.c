@@ -114,6 +114,9 @@ static const KRWOffsetRow kOffsets[] = {
      0xfffffe000abcbae4ULL, 42, 16, KRWGeometryRedirect, KRWRemote448},
     {"iPhone18,2", "24B156", 0x4a14000, 0xfffffe000b9d9af0ULL, 0xfffffe000ba1d000ULL, 0xfffffe000b76c128ULL, 0xfffffe000b86d030ULL, 0xfffffe000b8ab7f8ULL, 0xfffffe0007f093d0ULL, 0xfffffe000b7f4778ULL,
      0xfffffe000ac1ceb0ULL, 42, 16, KRWGeometryLegacy, KRWRemote448},
+    // iPhone18,3 and iPhone18,1 have byte-identical 24A446 kernelcaches.
+    {"iPhone18,3", "24A446", 0x49b8000, 0xfffffe000b980ee0ULL, 0xfffffe000b995ee0ULL, 0xfffffe000b714128ULL, 0xfffffe000b815030ULL, 0xfffffe000b853618ULL, 0xfffffe0007ef92d8ULL, 0xfffffe000b79c678ULL,
+     0xfffffe000abcbae4ULL, 42, 16, KRWGeometryRedirect, KRWRemote448},
     {"iPhone18,3", "24B119", 0x4a88000, 0xfffffe000ba4ddf0ULL, 0xfffffe000ba91000ULL, 0xfffffe000b7e0128ULL, 0xfffffe000b8e1030ULL, 0xfffffe000b91f7f8ULL, 0xfffffe0007f153d0ULL, 0xfffffe000b868778ULL,
      0xfffffe000ac90eb0ULL, 42, 16, KRWGeometryLegacy, KRWRemote448},
     {"iPhone18,3", "24B156", 0x4a88000, 0xfffffe000ba4ddf0ULL, 0xfffffe000ba91000ULL, 0xfffffe000b7e0128ULL, 0xfffffe000b8e1030ULL, 0xfffffe000b91f7f8ULL, 0xfffffe0007f153d0ULL, 0xfffffe000b868778ULL,

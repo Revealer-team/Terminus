@@ -22,7 +22,7 @@ Supported rows are grouped by build:
 
 - `24A437`: iPhone13,1, iPhone14,3, iPhone16,2, iPhone17,1
 - `24A446`: iPad14,5; iPhone12,8; iPhone13,1/3/4; iPhone14,2/3/7;
-  iPhone15,2/4; iPhone16,1/2; iPhone17,1/3/5; iPhone18,1/2/4;
+  iPhone15,2/4; iPhone16,1/2; iPhone17,1/3/5; iPhone18,1/2/3/4;
   iPhone19,2/3
 - `24A94232` and `24A94425`: iPhone19,4
 - `24B119`: iPhone12,1; iPhone14,4; iPhone15,2; iPhone18,3
@@ -33,6 +33,19 @@ Supported rows are grouped by build:
 The live ANE subtype and the selected driver geometry choose one sealed model
 set. Each row includes the kernel ranges, socket globals, and RemoteCall
 layout used for that exact build.
+
+### On-device validation
+
+An `iPhone18,3` on `24A446` passed `KRW POC` on 2027-01-01. The run recovered
+KASLR, verified the ANE model identities, activated the persistent socket
+carrier, read the expected Mach-O magic at the runtime kernel base, and
+completed cleanup with `KRW stopped`. RemoteCall was not tested on this
+device.
+
+The decompressed `iPhone18,3/24A446` kernelcache is byte-for-byte identical to
+the `iPhone18,1/24A446` kernelcache (SHA-256
+`349c4692a6a85df0d396681f28d2d48dc04b95c6d60df0f94d84501e3d0c57e3`), so both
+machine identifiers use the same offsets row values.
 
 [target.m](sources/krw/target.m) contains the byte offsets and model identity
 for each ANE carrier. Terminus checks the complete model length and SHA-256
