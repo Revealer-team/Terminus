@@ -172,7 +172,7 @@ static BOOL completed_load_with_shape(KRWModelLoadResult* result, uint32_t input
     const BOOL s6Completed = _target.aneSubtype == 6 && _target.writeLowPlane == 93 && shapedCompletion;
     // The older H12 compiler returns a live seven-input/one-output program
     // after executing its x24 maximum store.
-    const BOOL legacyGenericH12Completed = _target.acceptsCompletedMaximum && _target.aneSubtype == 3 && _target.zeroMapLayout.pairCount == 1 && _target.writeLowPlane == 93 && _target.writeHighPlane == 94 && shapedCompletion;
+    const BOOL legacyGenericH12Completed = _target.aneSubtype == 3 && _target.zeroMapLayout.pairCount == 1 && _target.writeLowPlane == 93 && _target.writeHighPlane == 94 && shapedCompletion;
     if (!redirectCompleted && !s6Completed && !legacyGenericH12Completed && ![self expectedFailResult:result op:@"write64_max"]) return NO;
     if (loadResult) *loadResult = result;
     return YES;
@@ -306,7 +306,8 @@ static BOOL completed_load_with_shape(KRWModelLoadResult* result, uint32_t input
     if (!krw_is_kernel_range(address, sizeof(uint64_t)) || __builtin_add_overflow(address, sizeof(uint64_t), &targetEnd)) {
         return [self fail:@"write64_exact target window overflow"];
     }
-    const BOOL h12DirectZero = _target.aneSubtype == 3 && value == 0 && !_target.composesZeroExactWrite;
+    const BOOL h12RedirectPlan = _target.aneSubtype == 3 && _target.zeroMapLayout.pairCount == 1 && _target.writeLowPlane == 93 && _target.writeHighPlane == 94;
+    const BOOL h12DirectZero = _target.aneSubtype == 3 && value == 0 && !h12RedirectPlan;
     if (_target.transientZeroWrite && !h12DirectZero) {
         // Zero then max writes an exact value; UINT64_MAX needs no clear.
         const BOOL transientTargetZero = value != UINT64_MAX;

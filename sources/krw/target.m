@@ -119,12 +119,6 @@ BOOL krw_target_configure(const KRWKernelLayout* layout, uint32_t aneSubtype, KR
         .writeLowPlane = layout->writeLowPlane,
         .writeHighPlane = layout->writeHighPlane,
     };
-    // The legacy H12 x24 maximum carrier completes with a live seven-input/
-    // one-output program; its exact writes go through the zero+max pair.
-    if (aneSubtype == 3 && redirectGeometry) {
-        configured.acceptsCompletedMaximum = YES;
-        configured.composesZeroExactWrite = YES;
-    }
     // Legacy subtype 5 keeps the two-map zero carrier but saves the exact
     // caller procedure at plane 165. Other two-map callers use plane 163.
     configured.exactCallerProcedureLowPlane = configured.zeroMapLayout.pairCount == 2 && !(aneSubtype == 5 && legacyGeometry) ? 163 : 165;

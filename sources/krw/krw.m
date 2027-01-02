@@ -225,7 +225,10 @@ static BOOL valid_slide_fields(const KRWKernelLayout* layout, uint64_t slide, ui
     self.scratchAddress = scratch;
     self.ready = YES;
     // H12 and plans without a transient zero need the direct exact-write graph.
-    if (!_target.transientZeroWrite || (_target.aneSubtype == 3 && !_target.composesZeroExactWrite)) {
+    // The legacy-generic H12 redirect plan uses the zero+max pair for exact
+    // writes, so its exact-write scratch graph is never consumed.
+    const BOOL h12RedirectPlan = _target.aneSubtype == 3 && _target.zeroMapLayout.pairCount == 1 && _target.writeLowPlane == 93 && _target.writeHighPlane == 94;
+    if (!_target.transientZeroWrite || (_target.aneSubtype == 3 && !h12RedirectPlan)) {
         // The socket route needs this 82-field graph before its first read.
         [self emit:@"KRW preparing persistent carrier state"];
         if (![self prepareExactWriteScratch]) {
