@@ -58,6 +58,8 @@ static const KRWOffsetRow kOffsets[] = {
      0xfffffff00a20938cULL, 39, 11, KRWGeometryLegacy, KRWRemoteA13},
     {"iPhone12,8", "24A446", 0x3f0c000, 0xfffffff00aed8b80ULL, 0xfffffff00acc5000ULL, 0xfffffff00abf80f0ULL, 0xfffffff00ac85650ULL, 0xfffffff00acbef88ULL, 0xfffffff007c57070ULL, 0xfffffff00ac7ff78ULL,
      0xfffffff00a1290e0ULL, 39, 11, KRWGeometryRedirect, KRWRemoteA13},
+    {"iPhone12,8", "24A5355q", 0x3eec000, 0xfffffff00aeaf330ULL, 0xfffffff00aec4330ULL, 0xfffffff00abc8130ULL, 0xfffffff00ac57918ULL, 0xfffffff00ac8bc88ULL, 0xfffffff007c551f8ULL, 0xfffffff00ac4f5f8ULL,
+     0xfffffff00a0f9ec0ULL, 39, 11, KRWGeometryRedirect, KRWRemoteA13},
     {"iPhone12,8", "24B156", 0x3f50000, 0xfffffff00af19690ULL, 0xfffffff00ad05000ULL, 0xfffffff00ac380f0ULL, 0xfffffff00acc5650ULL, 0xfffffff00acff058ULL, 0xfffffff007c631b8ULL, 0xfffffff00acc0038ULL,
      0xfffffff00a16538cULL, 39, 11, KRWGeometryLegacy, KRWRemoteA13},
     {"iPhone13,1", "24A437", 0x3eb4000, 0xfffffff00ae806f0ULL, 0xfffffff00ad79000ULL, 0xfffffff00acac0f0ULL, 0xfffffff00ad39650ULL, 0xfffffff00ad73288ULL, 0xfffffff007c53540ULL, 0xfffffff00ad343b8ULL,

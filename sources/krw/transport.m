@@ -45,7 +45,7 @@ static NSString* const kCloneMLIRBase64 = @"TUzvUg1NTElSMjIuMC4wZ2l0AAEfBQMHBwMH
                                           @"dXJjZXMvTWV0YWxQZXJmb3JtYW5jZVNoYWRlcnNHcmFwaC9tcHNncmFwaC9NZXRhbFBlcmZvcm1hbmNlU2hhZGVyc0dyYXBo"
                                           @"L0NvcmUvRmlsZXMvTVBTR3JhcGhVdGlsaXRpZXMubW0ACBUFBQEBCwGLAY0B";
 
-static NSData* clone_mlir_for_architecture(NSString* architecture, BOOL legacyMPSDialect) {
+static NSData* clone_mlir_for_architecture(NSString* architecture, uint8_t mpsDialectPatch) {
     NSData* decoded = [[NSData alloc] initWithBase64EncodedString:kCloneMLIRBase64 options:0];
     NSMutableData* retargeted = [decoded mutableCopy];
     NSData* oldArchitecture = [@"h14g" dataUsingEncoding:NSASCIIStringEncoding];
@@ -54,11 +54,10 @@ static NSData* clone_mlir_for_architecture(NSString* architecture, BOOL legacyMP
     NSData* replacement = [[architecture stringByAppendingString:@"g"] dataUsingEncoding:NSASCIIStringEncoding];
     if (replacement.length != 4) return nil;
     [retargeted replaceBytesInRange:range withBytes:replacement.bytes length:replacement.length];
-    if (legacyMPSDialect && retargeted.length > 0x1b) {
+    if (retargeted.length > 0x1b) {
         uint8_t* bytes = retargeted.mutableBytes;
-        if (bytes[0x1b] == 0x1d) {
-            // Older compilers accept MPS patch version 0x1b, not 0x1d.
-            bytes[0x1b] = 0x1b;
+        if (bytes[0x1b] == 0x1d && mpsDialectPatch <= 0x1d) {
+            bytes[0x1b] = mpsDialectPatch;
         }
     }
     return [retargeted copy];
@@ -202,6 +201,7 @@ static BOOL direct_load_cloned_model(id connection, id model, NSDictionary* opti
     NSString* _cloneArchitecture;
     NSData* _cloneMLIR;
     NSData* _legacyCloneMLIR;
+    NSData* _olderCloneMLIR;
     unsigned int _qos;
     NSUInteger _sequence;
 }
@@ -237,8 +237,9 @@ static BOOL direct_load_cloned_model(id connection, id model, NSDictionary* opti
         if (!_client || _qos != 0x15U || ![_client respondsToSelector:_loadSelector] || ![_client respondsToSelector:_unloadSelector])
             return [self fail:[NSString stringWithFormat:@"ANE client/qos mismatch (%u)", _qos]];
         _cloneArchitecture = target->cloneArchitecture ? @(target->cloneArchitecture) : nil;
-        _cloneMLIR = _cloneArchitecture ? clone_mlir_for_architecture(_cloneArchitecture, NO) : nil;
-        _legacyCloneMLIR = _cloneArchitecture ? clone_mlir_for_architecture(_cloneArchitecture, YES) : nil;
+        _cloneMLIR = _cloneArchitecture ? clone_mlir_for_architecture(_cloneArchitecture, 0x1d) : nil;
+        _legacyCloneMLIR = _cloneArchitecture ? clone_mlir_for_architecture(_cloneArchitecture, 0x1b) : nil;
+        _olderCloneMLIR = _cloneArchitecture ? clone_mlir_for_architecture(_cloneArchitecture, 0x19) : nil;
         if (_cloneArchitecture) {
             SEL modelWithConstants = NSSelectorFromString(@"modelAtURL:key:mpsConstants:");
             SEL compileSelector = NSSelectorFromString(@"compileModel:options:qos:error:");
@@ -392,7 +393,7 @@ static BOOL direct_load_cloned_model(id connection, id model, NSDictionary* opti
         @"kANEFRetainModelsWithoutSourceURLKey" : @YES,
     };
     SEL compileSelector = NSSelectorFromString(@"compileModel:options:qos:error:");
-    NSArray<NSData*>* dialects = _legacyCloneMLIR ? @[ _cloneMLIR, _legacyCloneMLIR ] : @[ _cloneMLIR ];
+    NSArray<NSData*>* dialects = _legacyCloneMLIR ? @[ _cloneMLIR, _legacyCloneMLIR, _olderCloneMLIR ] : @[ _cloneMLIR ];
     NSError* compileError = nil;
     id compileModel = nil;
     NSString* compiledInput = nil;
